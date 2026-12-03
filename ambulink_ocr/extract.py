@@ -52,7 +52,9 @@ LABELS: dict[str, list[str]] = {
                "الختم والإمضاء"],
 }
 LEGAL_FORMS = re.compile(r"\b(SARL|SUARL|SA|SNC|SAS)\b\.?$|ش\.?\s?ذ\.?\s?م\.?\s?م\.?$|ش\.?\s?خ\.?\s?ا\.?$|ش\.?\s?ش\.?\s?و")
-REVIEW_BELOW = 0.80  # confidence under which a person checks the field; calibrated on the dev set
+REVIEW_BELOW = 0.80  # confidence under which a person checks the field. A starting value, not calibrated:
+#                       PaddleOCR-VL gives no confidence per line (its engine sets 0.9), so with it the flag
+#                       comes from the format checks and empty fields; calibration is in docs/backlog.md.
 
 _HARAKAT = re.compile("[ً-ْٰ]")
 _SOFT = str.maketrans({"أ": "ا", "إ": "ا", "آ": "ا", "ٱ": "ا", "ى": "ي", "ة": "ه"})
