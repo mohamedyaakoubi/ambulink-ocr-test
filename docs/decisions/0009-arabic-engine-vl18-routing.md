@@ -40,9 +40,13 @@ the fixed extractor (`python -m eval.replay`), the dev set gives, sheets with al
 
 | Dev set | French (72) | Arabic (72) | Total |
 |---|---|---|---|
-| PaddleOCR | 53 | 0 | 53 |
+| PaddleOCR | 53 | 2 | 55 |
 | PaddleOCR-VL-1.8 | 58 | 28 | 86 |
 | Routed | 53 | 28 | 81 |
+
+(PaddleOCR's Arabic count was 0 when this update was written; the word-joining fix of E16 made it 2.
+PaddleOCR 3.7 and 3.8 give the same OCR text on all 144 dev images, `runs/20261203-135309_paddle_dev`, so
+the version change between its dev and test runs does not affect the comparison.)
 
 So PaddleOCR-VL-1.8 alone is the main engine. The decision rests on the dev set; the held-out test set
 was not used to choose. PaddleOCR stays the fast option for French pages (about 2 s against about 16 s on

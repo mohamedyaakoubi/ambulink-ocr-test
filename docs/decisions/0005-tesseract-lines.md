@@ -1,6 +1,6 @@
 # 0005: Tesseract: own line finder, each line read alone, two models on Arabic
 
-**Status:** Proposed, 2026-12-03, being measured.
+**Status:** Accepted as the Tesseract baseline, 2026-12-03 (measured: see the update).
 
 ## Context
 Experiment E01: on Arabic sheets, whole-page Tesseract missed lines, dropped leading digits, and with
@@ -16,3 +16,11 @@ find text lines with OpenCV, and read each line alone (mode 7). On Arabic pages 
 ## Not proved yet
 E01 used one clean sheet. A first try on damaged sheets showed the line finder taking specks as lines
 and over-enlarging the page (52 s for one scan). The decision stands only if the full dev set says so.
+
+## Update, 2026-12-03: measured on the full sets
+Line mode beat page mode on every set, sheets with all three fields right: dev 29 against 17 of 144
+(`runs/20261203-092718_tesseract-lines_dev`, `runs/20261203-091956_tesseract-page_dev`), test 23 against 17
+of 96 (`runs/20261203-115726_tesseract-lines_test`, `runs/20261203-115227_tesseract-page_test`). It stays
+the Tesseract mode. Both read no Arabic sheet fully right, and line mode is slow on noisy scans: it starts
+one Tesseract call per piece its line finder cuts, so fr_015_scan took over 1,100 s and ar_031_scan over
+20 minutes. Tesseract is a baseline here; the main engine is PaddleOCR-VL-1.8 (decision 0009).
