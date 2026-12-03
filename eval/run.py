@@ -21,6 +21,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import platform
 import subprocess
 import sys
@@ -35,7 +36,7 @@ from ambulink_ocr.pipeline import run as run_pipeline
 from .score import FIELDS, score_row, summarise
 
 ROOT = Path(__file__).resolve().parents[1]
-PACKAGES = ["numpy", "opencv-contrib-python", "pytesseract", "playwright", "augraphy", "paddlepaddle",
+PACKAGES = ["numpy", "opencv-contrib-python", "pytesseract", "playwright", "augraphy", "paddlepaddle", "paddlepaddle-gpu",
             "paddleocr", "liteparse", "google-genai"]
 GROUPS = ["lang", "condition", "layout", "decor.stamp_overlaps_text", "decor.watermark", "decor.pattern",
           "matricule_ltr_isolated"]
@@ -80,6 +81,7 @@ def _manifest(args, labels_path: Path, rows: list[dict]) -> dict:
         "engine": args.engine, "split": args.split, "limit": args.limit, "where": args.where,
         "git_commit": _git("rev-parse", "HEAD"),
         "git_uncommitted_changes": bool(_git("status", "--porcelain")),
+        "device": os.environ.get("AMBULINK_DEVICE", "cpu"),
         "versions": _versions(),
         "models_sha256": models,
         "labels_sha256": _sha256(labels_path),

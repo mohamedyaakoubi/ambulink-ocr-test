@@ -18,6 +18,11 @@ import time
 
 from .base import Line, OcrPage
 
+
+def _device() -> str:
+    """"cpu" (default) or "gpu" / "gpu:0", from AMBULINK_DEVICE: the GPU build of PaddlePaddle can run both."""
+    return os.environ.get("AMBULINK_DEVICE", "cpu")
+
 MODELS = {
     "paddle": {"fr": ("PP-OCRv6_medium_det", "PP-OCRv6_medium_rec"),
                "ar": ("PP-OCRv5_server_det", "arabic_PP-OCRv5_mobile_rec")},
@@ -38,8 +43,16 @@ class PaddleEngine:
     def available(self) -> tuple[bool, str]:
         try:
             from importlib import metadata
-            return True, (f"paddleocr {metadata.version('paddleocr')}, paddlepaddle {metadata.version('paddlepaddle')}, "
-                          f"models {self.models}")
+            for dist in ("paddlepaddle-gpu", "paddlepaddle"):  # the GPU build has another package name
+                try:
+                    paddle_version = f"{dist} {metadata.version(dist)}"
+                    break
+                except metadata.PackageNotFoundError:
+                    continue
+            else:
+                return False, "PaddlePaddle not installed"
+            return True, (f"paddleocr {metadata.version('paddleocr')}, {paddle_version}, "
+                          f"models {self.models}, device {_device()}")
         except Exception as e:
             return False, f"paddleocr not installed: {e}"
 
@@ -49,7 +62,7 @@ class PaddleEngine:
             det, rec = self.models[lang]
             self._ocr[lang] = PaddleOCR(text_detection_model_name=det, text_recognition_model_name=rec,
                                         use_doc_orientation_classify=False, use_doc_unwarping=False,
-                                        use_textline_orientation=False, device="cpu")
+                                        use_textline_orientation=False, device=_device())
         return self._ocr[lang]
 
     def read(self, image, lang: str) -> OcrPage:
