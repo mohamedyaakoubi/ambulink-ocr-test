@@ -142,8 +142,9 @@ def main() -> None:
 
 
 def to_markdown(run_id: str, summary: dict) -> str:
-    cols = ["images", "company_name", "matricule_fiscal", "address", "all_three_correct", "caught",
-            "review_load", "silent_errors", "seconds_per_image"]
+    cols = ["images", "company_name", "matricule_fiscal", "address", "all_three_correct",
+            "company_name_strict", "address_strict", "company_name_with_forms",
+            "caught", "review_load", "silent_errors", "seconds_per_image"]
     lines = [f"# Run {run_id}", ""]
     for group, table in summary.items():
         if group == "all":

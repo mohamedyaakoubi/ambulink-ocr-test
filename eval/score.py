@@ -1,8 +1,15 @@
 """Scoring of predictions against the known answers.
 
-A field is correct when the predicted value equals the answer after `compare_key` (case, punctuation,
-Arabic spelling variants ignored; French accents kept). The matricule must equal the canonical answer
-exactly. The character error rate (CER) shows how far a wrong value is.
+Three ways of counting a field as correct, all reported:
+- strict: the extracted text equals the answer exactly, after only `clean` (direction marks, digits,
+  extra spaces). No rewriting of any kind.
+- normalised (the main score): equal after `compare_key` (case, punctuation, Arabic spelling variants
+  ignored; French accents kept), on the RAW extracted value, before the legal-form rewriting.
+- with legal-form list: the same comparison on the final value, after the company name's legal form
+  was rewritten from the list of official forms (decision record 0008). Shown apart, because that
+  rewriting is domain knowledge added after reading errors, and a reader should see what it adds.
+The matricule must equal the canonical answer exactly in every count. The character error rate (CER)
+shows how far a wrong raw value is.
 
 Review metrics, for the review screen of the real project:
 - caught: of the wrong fields, the share flagged `needs_review` (higher is safer);
@@ -14,7 +21,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 
-from ambulink_ocr.text_norm import cer, compare_key
+from ambulink_ocr.text_norm import cer, clean, compare_key
 
 FIELDS = ("company_name", "matricule_fiscal", "address")
 
@@ -27,13 +34,23 @@ def field_correct(field: str, predicted: str | None, truth: str) -> bool:
     return compare_key(predicted) == compare_key(truth)
 
 
+def strict_correct(field: str, predicted: str | None, truth: str) -> bool:
+    if predicted is None:
+        return False
+    if field == "matricule_fiscal":
+        return predicted.strip().upper() == truth
+    return clean(predicted) == clean(truth)
+
+
 def score_row(pred: dict, label: dict) -> dict:
     out = {}
     for f in FIELDS:
-        p = pred["result"].get(f)
-        t = label["truth"][f]
+        final = pred["result"].get(f)
         d = pred["details"][f]
-        out[f] = {"correct": field_correct(f, p, t), "cer": round(cer(p or "", t), 4),
+        raw = d.get("raw_value", final) if f != "matricule_fiscal" else final
+        t = label["truth"][f]
+        out[f] = {"correct": field_correct(f, raw, t), "strict": strict_correct(f, raw, t),
+                  "with_forms": field_correct(f, final, t), "cer": round(cer(raw or "", t), 4),
                   "flagged": bool(d["needs_review"]), "source": d["source"]}
     return out
 
@@ -62,6 +79,8 @@ def _totals(rows: list) -> dict:
     for f in FIELDS:
         correct = sum(sc[f]["correct"] for _, _, sc in rows)
         res[f] = round(correct / n, 4) if n else None
+        res[f + "_strict"] = round(sum(sc[f].get("strict", False) for _, _, sc in rows) / n, 4) if n else None
+        res[f + "_with_forms"] = round(sum(sc[f].get("with_forms", False) for _, _, sc in rows) / n, 4) if n else None
         res[f + "_cer"] = round(sum(sc[f]["cer"] for _, _, sc in rows) / n, 4) if n else None
         for _, _, sc in rows:
             wrong = not sc[f]["correct"]
