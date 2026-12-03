@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass, field
 from typing import Protocol
 
@@ -48,6 +49,11 @@ class OcrEngine(Protocol):
 
     def read(self, image, lang: str) -> OcrPage:
         """Read a BGR image (numpy array). `lang` is "fr" or "ar"."""
+
+
+def paddle_device() -> str:
+    """"cpu" (default) or "gpu" / "gpu:0", from AMBULINK_DEVICE: the GPU build of PaddlePaddle can run both."""
+    return os.environ.get("AMBULINK_DEVICE", "cpu")
 
 
 class UnavailableEngine(RuntimeError):

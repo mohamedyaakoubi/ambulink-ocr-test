@@ -16,12 +16,8 @@ from __future__ import annotations
 import os
 import time
 
-from .base import Line, OcrPage
+from .base import Line, OcrPage, paddle_device
 
-
-def _device() -> str:
-    """"cpu" (default) or "gpu" / "gpu:0", from AMBULINK_DEVICE: the GPU build of PaddlePaddle can run both."""
-    return os.environ.get("AMBULINK_DEVICE", "cpu")
 
 MODELS = {
     "paddle": {"fr": ("PP-OCRv6_medium_det", "PP-OCRv6_medium_rec"),
@@ -52,7 +48,7 @@ class PaddleEngine:
             else:
                 return False, "PaddlePaddle not installed"
             return True, (f"paddleocr {metadata.version('paddleocr')}, {paddle_version}, "
-                          f"models {self.models}, device {_device()}")
+                          f"models {self.models}, device {paddle_device()}")
         except Exception as e:
             return False, f"paddleocr not installed: {e}"
 
@@ -62,7 +58,7 @@ class PaddleEngine:
             det, rec = self.models[lang]
             self._ocr[lang] = PaddleOCR(text_detection_model_name=det, text_recognition_model_name=rec,
                                         use_doc_orientation_classify=False, use_doc_unwarping=False,
-                                        use_textline_orientation=False, device=_device())
+                                        use_textline_orientation=False, device=paddle_device())
         return self._ocr[lang]
 
     def read(self, image, lang: str) -> OcrPage:

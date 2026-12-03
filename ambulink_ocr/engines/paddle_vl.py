@@ -27,12 +27,8 @@ from pathlib import Path
 
 import cv2
 
-from .base import Line, OcrPage
+from .base import Line, OcrPage, paddle_device
 
-
-def _device() -> str:
-    """"cpu" (default) or "gpu" / "gpu:0", from AMBULINK_DEVICE: the GPU build of PaddlePaddle can run both."""
-    return os.environ.get("AMBULINK_DEVICE", "cpu")
 
 CONF = 0.9
 
@@ -115,14 +111,14 @@ class PaddleVLEngine:
         try:
             from importlib import metadata
             from paddleocr import PaddleOCRVL  # noqa: F401
-            return True, f"paddleocr {metadata.version('paddleocr')}, PaddleOCR-VL 1.6 on {_device()}"
+            return True, f"paddleocr {metadata.version('paddleocr')}, PaddleOCR-VL 1.6 on {paddle_device()}"
         except Exception as e:
             return False, f"PaddleOCR-VL unavailable: {e}"
 
     def _get(self):
         if self._vl is None:
             from paddleocr import PaddleOCRVL
-            self._vl = PaddleOCRVL(device=_device(), use_doc_orientation_classify=False, use_doc_unwarping=False)
+            self._vl = PaddleOCRVL(device=paddle_device(), use_doc_orientation_classify=False, use_doc_unwarping=False)
         return self._vl
 
     def read(self, image, lang: str) -> OcrPage:
