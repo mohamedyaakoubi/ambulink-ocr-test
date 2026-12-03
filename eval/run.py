@@ -124,6 +124,7 @@ def main() -> None:
                         "result": {f: None for f in FIELDS},
                         "details": {f: {"needs_review": True, "source": "error"} for f in FIELDS}, "seconds": 0}
             pred["id"] = label["id"]
+            pred["image"] = label["image"]  # repo-relative: no local folder names in published runs
             sc = score_row(pred, label)
             fp.write(json.dumps(pred, ensure_ascii=False) + "\n")
             fs.write(json.dumps({"id": label["id"], **sc}, ensure_ascii=False) + "\n")
@@ -135,6 +136,8 @@ def main() -> None:
     for g in GROUPS:
         summary[g] = summarise(scored, by=g)
     manifest["finished"] = datetime.now(timezone.utc).isoformat()
+    if hasattr(engine, "usage"):
+        manifest["usage"] = engine.usage  # API calls and tokens (cost of the run)
     (out / "manifest.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")
     (out / "summary.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
     (out / "summary.md").write_text(to_markdown(run_id, summary), encoding="utf-8")
