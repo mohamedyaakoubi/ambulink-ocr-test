@@ -37,3 +37,14 @@ def test_text_written_as_a_formula_is_unwrapped():
     blocks = [B(label="text", bbox=[100, 100, 900, 140], content=r"$$ \text{مؤسسة النور للمساعدة الطبية ش.ش.و.ذ.م.م} $$")]
     assert "\\" in blocks[0].content  # a real backslash, not a tab
     assert blocks_to_lines(blocks)[0].text == "مؤسسة النور للمساعدة الطبية ش.ش.و.ذ.م.م"
+
+
+def test_routed_engine_sends_each_language_to_its_engine(monkeypatch):
+    from ambulink_ocr.engines import get_engine
+    from ambulink_ocr.engines.base import OcrPage as Page
+
+    eng = get_engine("routed")
+    for lang, sub in eng.engines.items():
+        monkeypatch.setattr(sub, "read", lambda image, lg, _n=sub.name: Page([], _n, lg))
+    assert eng.read(None, "fr").engine == "paddle"
+    assert eng.read(None, "ar").engine == "paddle-vl-1.8"

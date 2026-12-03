@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-ENGINES = ("tesseract-lines", "tesseract-lines-stacked", "tesseract-page", "tesseract-lines-best", "paddle", "paddle-fast", "paddle-vl", "paddle-vl-1.8", "ocria", "gemini")
+ENGINES = ("tesseract-lines", "tesseract-lines-stacked", "tesseract-page", "tesseract-lines-best", "paddle", "paddle-fast", "paddle-vl", "paddle-vl-1.8", "routed", "ocria", "gemini")
 
 
 def get_engine(name: str):
@@ -18,6 +18,9 @@ def get_engine(name: str):
     if name in ("paddle-vl", "paddle-vl-1.8"):
         from .paddle_vl import PaddleVLEngine
         return PaddleVLEngine(name)
+    if name == "routed":
+        from .routed import RoutedEngine
+        return RoutedEngine()
     if name == "ocria":
         from .ocria import OcriaEngine
         return OcriaEngine()
