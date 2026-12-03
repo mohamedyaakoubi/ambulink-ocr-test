@@ -1,18 +1,30 @@
+# Exact versions used for every reported number (Python 3.11). Install:
+#   pip install -r requirements.txt
+#   pip install paddlepaddle==3.2.0 -i https://www.paddlepaddle.org.cn/packages/stable/cpu/
+#   pip uninstall -y opencv-python opencv-python-headless   # augraphy pulls one; keep only opencv-contrib
+#   pip install --force-reinstall --no-deps opencv-contrib-python==4.10.0.84
+# Tesseract 5.5 itself is a separate program (Windows: UB Mannheim build; Debian trixie: apt).
+
 # core
-numpy
+numpy==2.3.5
 opencv-contrib-python==4.10.0.84   # the version PaddleOCR 3.7 requires; one OpenCV package only
-pillow
-pytesseract
-playwright
-python-dotenv
-# engines (optional; each engine reports itself unavailable if its package is missing)
-paddlepaddle==3.2.0   # CPU wheel: pip install paddlepaddle==3.2.0 -i https://www.paddlepaddle.org.cn/packages/stable/cpu/
-paddleocr==3.7.*
-liteparse
-google-genai
+pillow==13.0.0
+pytesseract==0.3.13
+python-dotenv==1.2.4
+certifi==2026.11.20
+
+# sheet generator
+playwright==1.65.3
+augraphy==8.2.6
+
+# engines
+paddleocr==3.7.0
+paddlex==3.7.2
+liteparse==2.21.5
+google-genai==3.7.0
+
 # api and tests
-fastapi
-uvicorn
-python-multipart
-pytest
-augraphy==8.2.6   # paper and scan damage; pulls opencv-python, uninstall it to keep one OpenCV
+fastapi==0.165.0
+uvicorn==0.55.0
+python-multipart==0.0.34
+pytest==9.2.0
