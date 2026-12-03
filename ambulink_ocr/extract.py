@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import difflib
 import re
+import unicodedata
 from dataclasses import asdict, dataclass
 
 from . import matricule as mf
@@ -126,7 +127,13 @@ def _match_label(line: Line) -> _Hit | None:
 
 
 def _strip(s: str) -> str:
-    return _TRAIL.sub("", _LEAD.sub("", s)).strip()
+    s = _TRAIL.sub("", _LEAD.sub("", s)).strip()
+    # Icons printed beside a value (phone, pin, globe) come back as symbols: "☎ 99, Rue ...", "⦿ 74 نهج ...",
+    # even as circled digits ("⓪"). A value never starts with one, so they are dropped (E13).
+    while s and (unicodedata.category(s[0]) in ("So", "Sm", "Sk") or
+                 (unicodedata.category(s[0]) == "No" and not s[0].isascii())):
+        s = _LEAD.sub("", s[1:]).strip()
+    return s
 
 
 def _v_overlap(a: Line, b: Line) -> float:

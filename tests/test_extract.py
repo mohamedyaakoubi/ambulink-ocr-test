@@ -157,3 +157,15 @@ def test_row_label_with_its_own_value_does_not_claim_the_next_row():
         L("Tél.", 124, 625, 406, 710), L("+216 98 416 584", 476, 625, 758, 710),
     ], "paddle-vl-1.8", "fr")
     assert extract(page)["address"].value == "130, Rue Abou El Kacem Chebbi 2100 Gafsa"
+
+
+def test_icon_symbols_before_a_value_are_dropped():
+    # PaddleOCR-VL writes the contact icons of the sheets as symbols (E13).
+    page = OcrPage([
+        L("العنوان", 900, 300, 1000, 330), L("⦿ 74 نهج علي بلهوان، قفصة 2100", 300, 300, 850, 330),
+        L("Adresse", 100, 400, 250, 430), L("☎ 99, Rue de Palestine, 2100 Gafsa", 300, 400, 800, 430),
+    ], "paddle-vl-1.8", "ar")
+    assert extract(page)["address"].value == "74 نهج علي بلهوان، قفصة 2100"
+    page.lang = "fr"
+    page.lines = page.lines[2:]
+    assert extract(page)["address"].value == "99, Rue de Palestine, 2100 Gafsa"
