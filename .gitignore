@@ -19,3 +19,6 @@ data/raw/
 experiments/out_*
 augraphy_cache/
 # data/ and samples/ are committed: the exact images behind every reported number
+
+# raw phone photos stay local; their renamed copies are in data/real_photos/
+PC Phone photography/
