@@ -35,3 +35,9 @@ used on whole pages only.
 ### What this does not prove
 E07 was two pages. Its scores on the held-out set are in the README, on the images it could read in
 the time available.
+
+## Update, 2026-12-03 (later): PaddleOCR-VL-1.8 replaces 1.6 for Arabic
+PaddleOCR-VL 1.6 does not fit this laptop's 4 GB GPU through Paddle (E12), and its CPU speed rules it out.
+PaddleOCR-VL-1.8, released the same day, runs on that GPU through llama.cpp (E13) and becomes the Arabic
+engine of the routed setup: decision 0009. Engine `paddle-vl` stays pinned to 1.6 so earlier runs keep
+their meaning.

@@ -17,6 +17,7 @@ on a test says what the test does not prove.
 | 0003 | Read the matricule by its official format, in any order | Accepted |
 | 0004 | Paper and camera damage: Augraphy with mild settings plus own geometry | Accepted |
 | 0005 | Tesseract: own line finder, each line read alone, two models on Arabic | Proposed, being measured |
-| 0006 | Engines compared; LayoutLM not used; local only, Gemini as reference; PaddleOCR-VL added | Accepted, updated |
+| 0006 | Engines compared; LayoutLM not used; local only, Gemini as reference; PaddleOCR-VL added, then 1.8 | Accepted, updated |
 | 0007 | Sheet design from public examples; no imitation of official forms | Accepted |
 | 0008 | Rewrite damaged legal forms from the official list; score with and without | Accepted |
+| 0009 | Arabic pages to PaddleOCR-VL-1.8 through llama.cpp, French pages to PaddleOCR | Accepted |
