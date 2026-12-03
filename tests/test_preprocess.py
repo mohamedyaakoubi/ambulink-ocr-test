@@ -38,3 +38,9 @@ def test_band_of_a_clean_render_is_still_inverted_without_a_found_page():
     page[:, :250] = (60, 40, 30)
     _, share = preprocess.lighten_dark_backgrounds(page, page_found=False)
     assert share > 0.25
+
+
+def test_a_page_seen_at_an_angle_is_still_flattened():
+    # fr_021_photo: a real A4 page whose shape the camera angle squeezed to 1.242.
+    out, flattened = preprocess.flatten_page(load_image("data/images/dev/fr_021_photo.jpg"))
+    assert flattened

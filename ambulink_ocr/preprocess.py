@@ -44,7 +44,9 @@ def flatten_page(img: np.ndarray) -> tuple[np.ndarray, bool]:
         width = int(max(np.linalg.norm(pts[1] - pts[0]), np.linalg.norm(pts[2] - pts[3])))
         height = int(max(np.linalg.norm(pts[3] - pts[0]), np.linalg.norm(pts[2] - pts[1])))
         ratio = max(width, height) / max(1, min(width, height))
-        if not A4_RATIO * 0.88 <= ratio <= A4_RATIO * 1.12:
+        # 1.16 to 1.70: a real page seen at an angle measured down to 1.242 (fr_021_photo), and the white
+        # column of a modern-design sheet, which must be rejected, measured 1.825 or more on dev photos.
+        if not 1.16 <= ratio <= 1.70:
             # Not a whole sheet. On the modern design the dark side band merges with a dark desk, and the
             # "page" found was only the white column: the band, with the address, was cut away.
             return img, False
