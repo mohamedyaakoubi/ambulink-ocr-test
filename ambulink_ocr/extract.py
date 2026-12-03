@@ -1,0 +1,225 @@
+"""Find the company name, the matricule fiscal and the address in OCR lines.
+
+Works on any engine's output (`OcrPage`: lines with text, confidence and a box). Three steps:
+
+1. Labels. Each line is checked against a list of field labels in French and Arabic ("Raison sociale",
+   "المعرف الجبائي", ...), first exactly (after light normalisation), then approximately, because OCR
+   damages labels too ("Forrhe juridique", "الرقم الجباني"). Labels of other fields (phone, RNE, capital,
+   ...) are found as well: they mark where a value stops.
+2. Values. A value is, in this order: the rest of the label's own line ("Matricule fiscal : 123..."),
+   the lines on the same row on the reading side (tables), or the lines just below the label in its
+   column (cards). An address continues on the following lines of the same column until another label.
+3. Checks and fallbacks. The matricule is read by its format (ambulink_ocr.matricule) from the value,
+   from the second reading of each line (`alt`), and if needed from any line of the page. A name with
+   no label is looked for as a line that ends with a legal form (SARL, SA, ش.ذ.م.م, ...).
+
+Every field gets a confidence (the engine's confidence of the lines used, lowered when a fallback was
+needed) and `needs_review`, which is what a review screen would show to a person.
+
+The label list is general knowledge of such documents, not a copy of the generator's list: it holds
+labels the generator never prints, and the held-out test set measures what it misses.
+"""
+
+from __future__ import annotations
+
+import difflib
+import re
+from dataclasses import asdict, dataclass
+
+from . import matricule as mf
+from .engines.base import Line, OcrPage
+from .text_norm import clean
+
+FIELDS = ("company_name", "matricule_fiscal", "address")
+
+LABELS: dict[str, list[str]] = {
+    "company_name": ["raison sociale", "dénomination sociale", "dénomination", "nom de l'entreprise",
+                     "nom commercial", "nom de la société", "الاسم الاجتماعي", "التسمية الاجتماعية",
+                     "اسم المؤسسة", "اسم الشركة", "التسمية"],
+    "matricule_fiscal": ["matricule fiscal", "identifiant fiscal", "numéro fiscal", "m.f.", "mf",
+                         "المعرف الجبائي", "الرقم الجبائي", "المطابقة الجبائية", "المعرف الضريبي"],
+    "address": ["adresse du siège", "adresse du siège social", "siège social", "adresse", "siège",
+                "عنوان المقر الاجتماعي", "المقر الاجتماعي", "العنوان", "عنوان المقر", "المقر"],
+    # Other fields: never extracted, but their labels end a value.
+    "_other": ["forme juridique", "activité principale", "activité", "identifiant unique", "n° rne", "rne",
+               "registre de commerce", "capital social", "capital", "date de création", "date de constitution",
+               "téléphone", "tél.", "tel", "fax", "e-mail", "courriel", "email", "site web", "gérant",
+               "représentant légal", "effectif", "nombre d'employés", "fait à", "cachet et signature",
+               "الشكل القانوني", "النشاط الرئيسي", "النشاط", "المعرف الوحيد", "رقم السجل الوطني", "السجل التجاري",
+               "رأس المال", "تاريخ التأسيس", "تاريخ الإحداث", "الهاتف", "الفاكس", "البريد الإلكتروني",
+               "الموقع الإلكتروني", "المسير", "الممثل القانوني", "عدد الأعوان", "عدد العاملين", "حرر ب",
+               "الختم والإمضاء"],
+}
+LEGAL_FORMS = re.compile(r"\b(SARL|SUARL|SA|SNC|SAS)\b\.?$|ش\.?\s?ذ\.?\s?م\.?\s?م\.?$|ش\.?\s?خ\.?\s?ا\.?$|ش\.?\s?ش\.?\s?و")
+REVIEW_BELOW = 0.80  # confidence under which a person checks the field; calibrated on the dev set
+
+_HARAKAT = re.compile("[ً-ْٰ]")
+_SOFT = str.maketrans({"أ": "ا", "إ": "ا", "آ": "ا", "ٱ": "ا", "ى": "ي", "ة": "ه"})
+_LEAD = re.compile(r"^[\s:：.\-–_|…·•]+")
+_TRAIL = re.compile(r"[\s:：\-–_|…·•]+$")
+
+
+@dataclass
+class Field:
+    value: str | None
+    confidence: float
+    needs_review: bool
+    source: str          # "label", "label+alt", "pattern", "fallback" or "none"
+    format_valid: bool | None = None
+
+
+def _soft(text: str) -> str:
+    """Normalisation that keeps one character for one character, so positions can be mapped back."""
+    return _HARAKAT.sub("", clean(text)).translate(_SOFT).casefold()
+
+
+def _label_regex(label: str) -> re.Pattern:
+    words = re.findall(r"\w+", _soft(label))
+    return re.compile(r"^[\W\d_]{0,4}" + r"[\W_]{0,3}".join(map(re.escape, words)) + r"(?!\w)")
+
+
+_COMPILED = [(field, lab, _label_regex(lab)) for field, labs in LABELS.items() for lab in labs]
+_COMPILED.sort(key=lambda x: -len(x[1]))  # longest first: "adresse du siège" before "adresse"
+
+
+@dataclass
+class _Hit:
+    field: str
+    line: Line
+    rest: str       # text after the label on the same line
+    exact: bool
+
+
+def _match_label(line: Line) -> _Hit | None:
+    text = _HARAKAT.sub("", clean(line.text))
+    soft = text.translate(_SOFT).casefold()
+    for field, _lab, rx in _COMPILED:
+        m = rx.match(soft)
+        if m:
+            return _Hit(field, line, _strip(text[m.end():]), True)
+    # Approximate: compare the start of the line with each label.
+    best = (0.0, None, 0)
+    for field, lab, _rx in _COMPILED:
+        key = _soft(lab)
+        if len(key) < 5:
+            continue  # short labels ("mf", "tel") only match exactly
+        head = soft[:len(key) + 1]
+        ratio = difflib.SequenceMatcher(None, head[:len(key)], key).ratio()
+        if ratio > best[0]:
+            best = (ratio, field, len(key))
+    if best[0] >= 0.82:
+        return _Hit(best[1], line, _strip(text[best[2]:]), False)
+    return None
+
+
+def _strip(s: str) -> str:
+    return _TRAIL.sub("", _LEAD.sub("", s)).strip()
+
+
+def _v_overlap(a: Line, b: Line) -> float:
+    inter = min(a.y1, b.y1) - max(a.y0, b.y0)
+    return inter / min(a.height, b.height) if inter > 0 else 0.0
+
+
+def _h_overlap(a: Line, b: Line) -> bool:
+    return min(a.x1, b.x1) - max(a.x0, b.x0) > 0
+
+
+def _value_lines(hit: _Hit, lines: list[Line], label_lines: list[Line], rtl: bool, multi: bool) -> list[Line]:
+    """Lines that hold the value of `hit`: same row on the reading side, else just below in its column."""
+    L = hit.line
+    labels = {id(l) for l in label_lines}
+    same_row = [l for l in lines if id(l) not in labels and l is not L and _v_overlap(l, L) >= 0.5
+                and ((l.x1 <= L.x0 + 0.3 * L.height) if rtl else (l.x0 >= L.x1 - 0.3 * L.height))]
+    same_row.sort(key=lambda l: -l.x1 if rtl else l.x0)
+    picked = same_row[:1]
+    if not picked:
+        below = [l for l in lines if l is not L and l.y0 >= L.y1 - 0.3 * L.height
+                 and l.y0 <= L.y1 + 2.2 * L.height and _h_overlap(l, L)]
+        below.sort(key=lambda l: l.y0)
+        if below and id(below[0]) not in labels:
+            picked = below[:1]
+    if multi and picked:  # an address goes on below its first line, in the same column
+        cur = picked[0]
+        while True:
+            nxt = [l for l in lines if l.y0 > cur.y0 + 0.5 * cur.height and l.y0 <= cur.y1 + 1.2 * cur.height
+                   and _h_overlap(l, cur)]
+            nxt.sort(key=lambda l: l.y0)
+            if not nxt or id(nxt[0]) in labels or len(picked) >= 3:
+                break
+            if any(lab is not L and _v_overlap(nxt[0], lab) >= 0.5 for lab in label_lines):
+                break  # that line is the value of another label's row
+            cur = nxt[0]
+            picked.append(cur)
+    return picked
+
+
+def _conf(lines: list[Line]) -> float:
+    return sum(l.conf for l in lines) / len(lines) if lines else 0.0
+
+
+def extract(page: OcrPage) -> dict[str, Field]:
+    lines = [l for l in page.lines if l.text.strip() or l.alt.strip()]
+    rtl = page.lang == "ar"
+    comma = "، " if rtl else ", "
+    hits = [h for h in (_match_label(l) for l in lines) if h]
+    label_lines = [h.line for h in hits]
+    out: dict[str, Field] = {}
+
+    for field in FIELDS:
+        candidates = []
+        for h in (h for h in hits if h.field == field):
+            used = [h.line]
+            if h.rest and field != "address":
+                text, alt = h.rest, ""
+            else:
+                vl = _value_lines(h, lines, label_lines, rtl, multi=(field == "address"))
+                used += vl
+                parts = ([h.rest] if h.rest else []) + [_strip(clean(l.text)) for l in vl]
+                text = comma.join(p for p in parts if p)
+                alt = " ".join(clean(l.alt) for l in vl)
+            if not text and not alt:
+                continue
+            factor = 1.0 if h.exact else 0.9
+            candidates.append((text, alt, _conf(used[1:] or used) * factor, "label"))
+        out[field] = _choose(field, candidates, lines, rtl)
+    return out
+
+
+def _choose(field: str, candidates: list, lines: list[Line], rtl: bool) -> Field:
+    if field == "matricule_fiscal":
+        for text, alt, conf, src in candidates:
+            for reading, tag in ((text, "label"), (alt, "label+alt")):
+                m = mf.parse(reading) if reading else None
+                if m:
+                    return Field(m.canonical(), conf, conf < REVIEW_BELOW, tag, True)
+        # No usable label: any line of the page whose text has the matricule format.
+        for l in sorted(lines, key=lambda l: -l.conf):
+            for reading in (l.text, l.alt):
+                m = mf.parse(reading) if reading else None
+                if m:
+                    c = l.conf * 0.85
+                    return Field(m.canonical(), c, True if c < REVIEW_BELOW else False, "pattern", True)
+        raw = candidates[0][0] if candidates else None
+        return Field(raw or None, 0.0, True, "label" if raw else "none", False)
+
+    if candidates:
+        text, _alt, conf, src = max(candidates, key=lambda c: (bool(c[0]), c[2]))
+        if text:
+            return Field(text, conf, conf < REVIEW_BELOW, src)
+
+    if field == "company_name":  # no label: a line that ends with a legal form
+        named = [l for l in lines if LEGAL_FORMS.search(clean(l.text))]
+        if named:
+            best = max(named, key=lambda l: (l.height, l.conf))
+            c = best.conf * 0.8
+            return Field(_strip(clean(best.text)), c, True, "fallback")
+    return Field(None, 0.0, True, "none")
+
+
+def to_json(fields: dict[str, Field]) -> dict:
+    """The JSON the test asks for, plus the details a review screen needs."""
+    return {
+        "result": {k: f.value for k, f in fields.items()},
+        "details": {k: asdict(f) for k, f in fields.items()},
+    }

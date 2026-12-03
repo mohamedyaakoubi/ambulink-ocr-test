@@ -1,0 +1,68 @@
+from ambulink_ocr.engines.base import Line, OcrPage
+from ambulink_ocr.extract import extract
+
+
+def L(text, x0, y0, x1, y1, conf=0.95, alt=""):
+    return Line(text, conf, (x0, y0, x1, y1), alt)
+
+
+def test_table_rows_french():
+    page = OcrPage([
+        L("Raison sociale", 100, 300, 300, 330), L("Ets Ambulances El Ons SUARL", 400, 300, 800, 330),
+        L("Adresse du siège", 100, 360, 320, 390), L("130, Rue Abou El Kacem Chebbi", 400, 360, 820, 390),
+        L("2100 Gafsa", 400, 400, 560, 430),
+        L("Téléphone", 100, 460, 260, 490), L("+216 98 416 584", 400, 460, 640, 490),
+        L("Matricule fiscal", 100, 520, 320, 550), L("6042361/S B C/000", 400, 520, 680, 550),
+    ], "test", "fr")
+    f = extract(page)
+    assert f["company_name"].value == "Ets Ambulances El Ons SUARL"
+    assert f["address"].value == "130, Rue Abou El Kacem Chebbi, 2100 Gafsa"
+    assert f["matricule_fiscal"].value == "6042361/S/B/C/000"
+    assert not any(x.needs_review for x in f.values())
+
+
+def test_label_and_value_on_one_line_with_dotted_leader():
+    page = OcrPage([
+        L("Nom de l'entreprise ........ Centre Ambulances Ennour SA", 100, 300, 900, 330),
+        L("Siège social ...... 19, Rue Habib Bourguiba, 3000 Sfax", 100, 360, 900, 390),
+        L("Forme juridique ...... SA", 100, 420, 900, 450),
+        L("M.F. : 0200142F/A/M/002", 100, 480, 900, 510),
+    ], "test", "fr")
+    f = extract(page)
+    assert f["company_name"].value == "Centre Ambulances Ennour SA"
+    assert f["address"].value == "19, Rue Habib Bourguiba, 3000 Sfax"
+    assert f["matricule_fiscal"].value == "0200142/F/A/M/002"
+
+
+def test_arabic_cards_label_above_value_and_alt_reading_for_matricule():
+    # Right-to-left page: labels sit above their values, the matricule is read best by the Latin model.
+    page = OcrPage([
+        L("اسم المؤسسة", 600, 100, 760, 130), L("مركز البركة للنجدة الطبية ش.ذ.م.م", 300, 140, 760, 180),
+        L("الرقم الجباني", 620, 300, 760, 325),  # OCR error in the label: ئ read as ن
+        L("3680996170", 450, 330, 760, 360, alt="3680996/V/A/M/000"),
+        L("العنوان", 680, 400, 760, 425), L("طريق تونس كلم 10.5", 500, 430, 760, 460),
+        L("بنزرت 7000", 600, 465, 760, 495), L("الهاتف", 690, 520, 760, 545),
+    ], "test", "ar")
+    f = extract(page)
+    assert f["company_name"].value == "مركز البركة للنجدة الطبية ش.ذ.م.م"
+    assert f["matricule_fiscal"].value == "3680996/V/A/M/000"
+    assert f["matricule_fiscal"].source == "label+alt"
+    assert f["address"].value == "طريق تونس كلم 10.5، بنزرت 7000"
+
+
+def test_fallbacks_without_labels_are_flagged_for_review():
+    page = OcrPage([
+        L("Société Transport Sanitaire Thyna SARL", 100, 100, 700, 150),
+        L("random text 7365371/F/A/M/000 more", 100, 300, 700, 330),
+    ], "test", "fr")
+    f = extract(page)
+    assert f["company_name"].value == "Société Transport Sanitaire Thyna SARL"
+    assert f["company_name"].needs_review and f["company_name"].source == "fallback"
+    assert f["matricule_fiscal"].value == "7365371/F/A/M/000" and f["matricule_fiscal"].source == "pattern"
+    assert f["address"].value is None and f["address"].needs_review
+
+
+def test_low_confidence_is_flagged():
+    page = OcrPage([L("Raison sociale", 100, 300, 300, 330), L("Ets Ambu1ances", 400, 300, 800, 330, conf=0.4)],
+                   "test", "fr")
+    assert extract(page)["company_name"].needs_review
