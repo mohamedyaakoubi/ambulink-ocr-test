@@ -47,3 +47,13 @@ def test_arabic_number_groups_are_isolated_left_to_right():
     html, _ = render_html(rec, rng, layout="table")
     amount = rec.capital.split(" دينار")[0]          # e.g. "10 000"
     assert f'<bdi dir="ltr">{amount}</bdi>' in html
+
+
+def test_decor_flags_are_consistent_and_never_hide_the_answers():
+    rng = random.Random(9)
+    for lang in ("fr", "ar") * 20:
+        rec = make_record(rng, lang)
+        html, meta = render_html(rec, rng)
+        d = meta["decor"]
+        assert not d["stamp_overlaps_text"] or d["stamp"]
+        assert rec.name in re.sub(r"<[^>]+>", "", html)

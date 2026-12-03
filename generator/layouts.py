@@ -15,6 +15,7 @@ import html
 import random
 import re
 
+from . import decor
 from .fake_data import Record
 
 LABELS = {
@@ -102,6 +103,9 @@ def render_html(rec: Record, rng: random.Random, layout: str | None = None) -> t
     fields, title = _fields(rec, rng, ltr_matricule)
     rtl = rec.lang == "ar"
     body = {"table": _table, "lines": _lines, "card": _card}[layout](fields, accent, rec.lang)
+    picks = decor.choose(rng)
+    decor_css = decor.css(accent, rng, picks)
+    zone, overlay = decor.sign_zone(rec, rng, picks, accent)
     page = f"""<!DOCTYPE html>
 <html lang="{rec.lang}" dir="{'rtl' if rtl else 'ltr'}"><head><meta charset="utf-8"><style>
   body {{ margin:0; background:#fff; }}
@@ -117,13 +121,17 @@ def render_html(rec: Record, rng: random.Random, layout: str | None = None) -> t
   .cell .k {{ font-size:.72em; text-transform:uppercase; color:#666; letter-spacing:.04em; }}
   .cell .v {{ border-bottom:1px solid #bbb; padding:4px 0 6px; }}
   .wide {{ grid-column:1 / span 2; }}
-  .footer {{ margin-top:60px; font-size:.7em; color:#777; text-align:center; border-top:1px solid #ccc; padding-top:8px; }}
+  .footer {{ margin-top:40px; font-size:.7em; color:#777; text-align:center; border-top:1px solid #ccc; padding-top:8px; }}
+  {decor_css}
 </style></head><body><div class="sheet" id="sheet">
-<h1>{_esc(title)}</h1><div class="sub">N° {rng.randint(100, 999)}/{rng.choice(['2025', '2026'])}</div>
+{overlay}
+<h1>{_esc(title)}</h1><div class="sub"><bdi dir="ltr">N° {rng.randint(100, 999)}/{rng.choice(['2025', '2026'])}</bdi></div>
 {body}
+{zone}
 <div class="footer">{_esc(LABELS[rec.lang]['footer'])}</div>
 </div></body></html>"""
-    return page, {"layout": layout, "font": font, "font_px": size, "matricule_ltr_isolated": ltr_matricule if rtl else None}
+    return page, {"layout": layout, "font": font, "font_px": size,
+                  "matricule_ltr_isolated": ltr_matricule if rtl else None, "decor": picks}
 
 
 def _table(fields, accent, lang) -> str:
