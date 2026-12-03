@@ -1,0 +1,160 @@
+{
+  "all": {
+    "images": 2,
+    "company_name": 0.5,
+    "company_name_cer": 0.0556,
+    "matricule_fiscal": 0.5,
+    "matricule_fiscal_cer": 0.5,
+    "address": 0.5,
+    "address_cer": 0.0256,
+    "all_fields": 0.5,
+    "all_three_correct": 0.5,
+    "caught": 0.6667,
+    "review_load": 0.3333,
+    "silent_errors": 1,
+    "lang_detected_ok": 1.0,
+    "seconds_per_image": 31.09
+  },
+  "lang": {
+    "fr": {
+      "images": 2,
+      "company_name": 0.5,
+      "company_name_cer": 0.0556,
+      "matricule_fiscal": 0.5,
+      "matricule_fiscal_cer": 0.5,
+      "address": 0.5,
+      "address_cer": 0.0256,
+      "all_fields": 0.5,
+      "all_three_correct": 0.5,
+      "caught": 0.6667,
+      "review_load": 0.3333,
+      "silent_errors": 1,
+      "lang_detected_ok": 1.0,
+      "seconds_per_image": 31.09
+    }
+  },
+  "condition": {
+    "clean": {
+      "images": 1,
+      "company_name": 1.0,
+      "company_name_cer": 0.0,
+      "matricule_fiscal": 1.0,
+      "matricule_fiscal_cer": 0.0,
+      "address": 1.0,
+      "address_cer": 0.0,
+      "all_fields": 1.0,
+      "all_three_correct": 1.0,
+      "caught": null,
+      "review_load": 0.0,
+      "silent_errors": 0,
+      "lang_detected_ok": 1.0,
+      "seconds_per_image": 17.85
+    },
+    "scan": {
+      "images": 1,
+      "company_name": 0.0,
+      "company_name_cer": 0.1111,
+      "matricule_fiscal": 0.0,
+      "matricule_fiscal_cer": 1.0,
+      "address": 0.0,
+      "address_cer": 0.0513,
+      "all_fields": 0.0,
+      "all_three_correct": 0.0,
+      "caught": 0.6667,
+      "review_load": 0.6667,
+      "silent_errors": 1,
+      "lang_detected_ok": 1.0,
+      "seconds_per_image": 44.32
+    }
+  },
+  "layout": {
+    "form": {
+      "images": 2,
+      "company_name": 0.5,
+      "company_name_cer": 0.0556,
+      "matricule_fiscal": 0.5,
+      "matricule_fiscal_cer": 0.5,
+      "address": 0.5,
+      "address_cer": 0.0256,
+      "all_fields": 0.5,
+      "all_three_correct": 0.5,
+      "caught": 0.6667,
+      "review_load": 0.3333,
+      "silent_errors": 1,
+      "lang_detected_ok": 1.0,
+      "seconds_per_image": 31.09
+    }
+  },
+  "decor.stamp_overlaps_text": {
+    "False": {
+      "images": 2,
+      "company_name": 0.5,
+      "company_name_cer": 0.0556,
+      "matricule_fiscal": 0.5,
+      "matricule_fiscal_cer": 0.5,
+      "address": 0.5,
+      "address_cer": 0.0256,
+      "all_fields": 0.5,
+      "all_three_correct": 0.5,
+      "caught": 0.6667,
+      "review_load": 0.3333,
+      "silent_errors": 1,
+      "lang_detected_ok": 1.0,
+      "seconds_per_image": 31.09
+    }
+  },
+  "decor.watermark": {
+    "True": {
+      "images": 2,
+      "company_name": 0.5,
+      "company_name_cer": 0.0556,
+      "matricule_fiscal": 0.5,
+      "matricule_fiscal_cer": 0.5,
+      "address": 0.5,
+      "address_cer": 0.0256,
+      "all_fields": 0.5,
+      "all_three_correct": 0.5,
+      "caught": 0.6667,
+      "review_load": 0.3333,
+      "silent_errors": 1,
+      "lang_detected_ok": 1.0,
+      "seconds_per_image": 31.09
+    }
+  },
+  "decor.pattern": {
+    "True": {
+      "images": 2,
+      "company_name": 0.5,
+      "company_name_cer": 0.0556,
+      "matricule_fiscal": 0.5,
+      "matricule_fiscal_cer": 0.5,
+      "address": 0.5,
+      "address_cer": 0.0256,
+      "all_fields": 0.5,
+      "all_three_correct": 0.5,
+      "caught": 0.6667,
+      "review_load": 0.3333,
+      "silent_errors": 1,
+      "lang_detected_ok": 1.0,
+      "seconds_per_image": 31.09
+    }
+  },
+  "matricule_ltr_isolated": {
+    "None": {
+      "images": 2,
+      "company_name": 0.5,
+      "company_name_cer": 0.0556,
+      "matricule_fiscal": 0.5,
+      "matricule_fiscal_cer": 0.5,
+      "address": 0.5,
+      "address_cer": 0.0256,
+      "all_fields": 0.5,
+      "all_three_correct": 0.5,
+      "caught": 0.6667,
+      "review_load": 0.3333,
+      "silent_errors": 1,
+      "lang_detected_ok": 1.0,
+      "seconds_per_image": 31.09
+    }
+  }
+}
