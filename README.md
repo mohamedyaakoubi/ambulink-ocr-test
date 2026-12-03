@@ -10,7 +10,7 @@
 [![Data: fictitious](https://img.shields.io/badge/data-fictitious-1b64be)](#limits-of-this-measurement)
 [![Licence: MIT](https://img.shields.io/badge/Licence-MIT-1b64be)](LICENSE)
 
-[Results](#results) · [The two sheets](#the-two-requested-sheets) · [How it works](#how-it-works) · [Run it](#run-it) · [Experiment log](docs/experiments.md)
+[Results](#results) · [The two sheets](#the-two-requested-sheets) · [Difficulties met](#difficulties-met) · [How it works](#how-it-works) · [Run it](#run-it) · [Experiment log](docs/experiments.md)
 
 <sub>My answer to AmbuLink's practical test for the PFE topic ING-02. Every name, number and address in this repository is invented.</sub>
 
