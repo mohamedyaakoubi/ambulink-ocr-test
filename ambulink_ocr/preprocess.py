@@ -121,3 +121,22 @@ def find_lines(img: np.ndarray) -> tuple[list[tuple[int, int, int, int]], np.nda
     gray_clean = gray.copy()
     gray_clean[rules > 0] = 255
     return boxes, gray_clean
+
+
+def lighten_dark_backgrounds(img: np.ndarray, dark_below: int = 110) -> tuple[np.ndarray, float]:
+    """Invert the parts of the page whose background is dark (a coloured side band, a dark header),
+    so light text on a dark ground becomes dark text on a light ground, which OCR engines expect.
+    Returns the image and the share of the page that was inverted. Light pages are left unchanged."""
+    gray = to_gray(img)
+    h, w = gray.shape
+    scale = 400 / max(h, w)
+    small = cv2.resize(gray, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
+    background = cv2.medianBlur(small, 31)  # text strokes vanish; the ground they sit on stays
+    mask = (background < dark_below).astype(np.uint8)
+    share = float(mask.mean())
+    if share < 0.01 or share > 0.6:
+        return img, 0.0  # nothing dark enough, or a dark photo frame: leave the page as it is
+    mask = cv2.resize(mask, (w, h), interpolation=cv2.INTER_NEAREST).astype(bool)
+    out = img.copy()
+    out[mask] = 255 - out[mask]
+    return out, share

@@ -55,13 +55,14 @@ def run(path: str | Path, engine, lang: str | None = None) -> dict:
         fields = engine.extract_fields(img, lang)
         notes = []
     else:
+        flat, inverted = preprocess.lighten_dark_backgrounds(flat)
         if getattr(engine, "scale_text", True):
             scaled, scale = preprocess.normalise_scale(flat)
         else:
             scaled, scale = flat, 1.0
         page = engine.read(scaled, lang)
         fields = extract(page)
-        notes = page.notes + [f"flattened={flattened}", f"scale={scale:.2f}"]
+        notes = page.notes + [f"flattened={flattened}", f"scale={scale:.2f}", f"inverted_share={inverted:.2f}"]
         ocr_lines = [{"text": l.text, "alt": l.alt, "conf": round(l.conf, 3), "box": list(l.box)} for l in page.lines]
     out = {"image": str(path), "engine": engine.name, "lang": lang, "lang_detected": detected}
     out.update(to_json(fields))
