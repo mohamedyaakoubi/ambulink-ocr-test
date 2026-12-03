@@ -134,16 +134,20 @@ def lighten_dark_backgrounds(img: np.ndarray, dark_below: int = 110, page_found:
     so light text on a dark ground becomes dark text on a light ground, which OCR engines expect.
     Returns the image and the share of the page that was inverted. Light pages are left unchanged.
 
-    When the page was not found in a photo (`page_found=False`), dark regions touching the image border
-    are the desk, not the sheet, and are left alone: inverting them turned one photo into a negative
-    and PaddleOCR-VL read six lines of it (experiment E09)."""
+    When the page was not found in a photo (`page_found=False`) and most of the image border is dark,
+    that border is a desk: dark regions touching it are left alone. Inverting a desk turned one photo
+    into a negative and PaddleOCR-VL read six lines of it (experiment E09)."""
     gray = to_gray(img)
     h, w = gray.shape
     scale = 400 / max(h, w)
     small = cv2.resize(gray, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
     background = cv2.medianBlur(small, 31)  # text strokes vanish; the ground they sit on stays
     mask = (background < dark_below).astype(np.uint8)
-    if not page_found:
+    border = np.concatenate([mask[0], mask[-1], mask[:, 0], mask[:, -1]])
+    has_desk = (not page_found) and border.mean() > 0.6
+    # A desk darkens nearly the whole border of a photo; a sheet's side band darkens one side only.
+    # A clean render or a scan has no desk: there the band touches the border and must still be inverted.
+    if has_desk:
         n, labels, stats, _ = cv2.connectedComponentsWithStats(mask, connectivity=8)
         sh, sw = mask.shape
         for i in range(1, n):

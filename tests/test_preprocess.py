@@ -30,3 +30,11 @@ def test_desk_around_an_unflattened_photo_is_not_inverted():
     assert share == 0.0                                  # nothing inside the sheet that is not desk-connected
     out, share = preprocess.lighten_dark_backgrounds(photo[100:900, 150:650].copy(), page_found=True)
     assert share > 0.2                                    # once the page is found, the band is inverted
+
+
+def test_band_of_a_clean_render_is_still_inverted_without_a_found_page():
+    # A clean render or scan: the image is the page, no page is "found", and there is no desk.
+    page = np.full((1123, 794, 3), 255, np.uint8)
+    page[:, :250] = (60, 40, 30)
+    _, share = preprocess.lighten_dark_backgrounds(page, page_found=False)
+    assert share > 0.25
