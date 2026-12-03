@@ -27,6 +27,7 @@ from ..extract import Field
 from ..text_norm import clean
 
 ROOT = Path(__file__).resolve().parents[2]
+REQUEST_TIMEOUT_MS = 60_000
 
 PROMPT = """You read one company information sheet (French or Arabic, possibly a photo or a scan).
 Return the company's legal name, its "matricule fiscal" (Tunisian tax number, like 1234567/A/B/M/000),
@@ -82,8 +83,12 @@ class GeminiEngine:
     def _get(self):
         if self._client is None:
             from google import genai
+            from google.genai import types
+            # A time limit per request: without one, a stalled request waited forever and froze a
+            # whole evaluation run at image 64. A timed-out request is retried like other errors.
             self._client = genai.Client(vertexai=True, project=os.environ["GCP_PROJECT"],
-                                        location=os.environ["GCP_LOCATION"])
+                                        location=os.environ["GCP_LOCATION"],
+                                        http_options=types.HttpOptions(timeout=REQUEST_TIMEOUT_MS))
         return self._client
 
     def extract_fields(self, image, lang: str) -> dict[str, Field]:
