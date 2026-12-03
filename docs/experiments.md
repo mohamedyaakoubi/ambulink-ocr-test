@@ -28,6 +28,26 @@ was seen, and what was decided. Measured runs of the full pipeline also write a 
 
 ---
 
+## E09, 2026-12-03: PaddleOCR-VL on six dev images, against the other engines
+
+- **Run.** `runs/20261203-064753_paddle-vl_dev` (`--labels data/labels_vlcheck.jsonl`: fr_003_clean,
+  fr_007_photo, fr_009_scan, ar_001_clean, ar_005_photo, ar_008_scan), CPU shared with a Tesseract run,
+  100 to 412 s per image.
+- **Fields right out of 18, same images:** PaddleOCR-VL 10, PaddleOCR 9, OCRia 9, Gemini (reference) 17.
+  French: PaddleOCR-VL 8 of 9. Arabic: 2 of 9 (the two matricules).
+- **Why Arabic failed, from the raw lines in the predictions:**
+  - ar_001_clean: the model's own misreading (`مجمع قرنقة الأسعاف ش.خ.1` for `مجمع قرقنة للإسعاف ش.خ.ا`)
+    and a scrambled address (`القير وان 1653100 نهج المنجي سليم`);
+  - ar_005_photo: the inversion step also inverted the desk around the unflattened photo (51% of the
+    image) and the model read six lines; fixed for every engine (dark regions touching the border of an
+    unflattened photo are left alone);
+  - ar_008_scan: the modern design's cards were read as a table, most labels were lost and vowel marks
+    were invented (`وَلَيْدِ الغْرِبِيَ`).
+- **Decided.** E07's exact Arabic reading was one sheet and does not hold in general. On this CPU,
+  PaddleOCR-VL gains about one field in 18 over PaddleOCR for 20 times the compute: not the main engine
+  here. It stays as an engine and is measured on part of the held-out set, labelled as such.
+- **Not proved.** Six images.
+
 ## E08, 2026-12-03 06:45-06:55: PaddleOCR-VL on field crops (a cascade) does not work well
 
 - **Question.** E07 showed PaddleOCR-VL reads Arabic exactly but takes minutes per page. Is it fast and
