@@ -13,6 +13,7 @@ import cv2
 import numpy as np
 
 TARGET_TEXT_HEIGHT = 32
+A4_RATIO = 297 / 210  # every sheet here is A4; real documents mostly are too
 
 
 def to_gray(img: np.ndarray) -> np.ndarray:
@@ -42,6 +43,11 @@ def flatten_page(img: np.ndarray) -> tuple[np.ndarray, bool]:
             return img, False
         width = int(max(np.linalg.norm(pts[1] - pts[0]), np.linalg.norm(pts[2] - pts[3])))
         height = int(max(np.linalg.norm(pts[3] - pts[0]), np.linalg.norm(pts[2] - pts[1])))
+        ratio = max(width, height) / max(1, min(width, height))
+        if not A4_RATIO * 0.88 <= ratio <= A4_RATIO * 1.12:
+            # Not a whole sheet. On the modern design the dark side band merges with a dark desk, and the
+            # "page" found was only the white column: the band, with the address, was cut away.
+            return img, False
         dst = np.float32([[0, 0], [width, 0], [width, height], [0, height]])
         m = cv2.getPerspectiveTransform(pts, dst)
         return cv2.warpPerspective(img, m, (width, height), flags=cv2.INTER_CUBIC), True
