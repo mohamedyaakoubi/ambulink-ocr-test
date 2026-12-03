@@ -1,0 +1,9 @@
+{
+  "seed": 2026,
+  "companies_per_language": 40,
+  "images": 240,
+  "dev_share": 0.6,
+  "git_commit": "280fb2f5cf44077d1e4ac1e40f9691088d5bef87 (with uncommitted changes)",
+  "browser": "msedge 158.0.4370.45",
+  "command": "python -m generator.build --companies 40 --seed 2026"
+}

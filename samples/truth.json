@@ -1,0 +1,98 @@
+[
+  {
+    "id": "fiche_fr",
+    "image": "samples/fiche_fr.png",
+    "lang": "fr",
+    "condition": "clean",
+    "truth": {
+      "company_name": "Ets Assistance Médicale El Baraka SARL",
+      "matricule_fiscal": "8966454/L/D/M/000",
+      "address": "175, Avenue Hédi Chaker, 3011 Sakiet Eddaier"
+    },
+    "record": {
+      "lang": "fr",
+      "name": "Ets Assistance Médicale El Baraka SARL",
+      "matricule": "8966454/L/D/M/000",
+      "matricule_shown": "8966454/L D M/000",
+      "address_line1": "175, Avenue Hédi Chaker",
+      "address_line2": "3011 Sakiet Eddaier",
+      "address": "175, Avenue Hédi Chaker, 3011 Sakiet Eddaier",
+      "phone": "+216 98 893 576",
+      "rne": "7287232P",
+      "capital": "20 000 TND",
+      "created": "12/04/2011",
+      "activity": "Assistance Médicale",
+      "legal_form": "SARL",
+      "city": "Sakiet Eddaier",
+      "fax": "+216 98 542 484",
+      "email": "direction@assistance-medicale-elbaraka.tn",
+      "website": "www.assistance-medicale-elbaraka.tn",
+      "manager": "Karim Jaziri",
+      "employees": "35",
+      "issued": "03/04/2026",
+      "ref": "FS-338/2026"
+    },
+    "meta": {
+      "layout": "form",
+      "font": "Segoe UI",
+      "font_px": 14,
+      "palette": "#4b2a6b",
+      "matricule_ltr_isolated": null,
+      "decor": {
+        "pattern": true,
+        "watermark": false,
+        "stamp": true,
+        "signature": true,
+        "stamp_overlaps_text": false
+      }
+    }
+  },
+  {
+    "id": "fiche_ar",
+    "image": "samples/fiche_ar.png",
+    "lang": "ar",
+    "condition": "clean",
+    "truth": {
+      "company_name": "شركة قرقنة للخدمات الصحية ش.ش.و.ذ.م.م",
+      "matricule_fiscal": "0686589/V/P/M/000",
+      "address": "166 نهج أبو القاسم الشابي، تونس 1000"
+    },
+    "record": {
+      "lang": "ar",
+      "name": "شركة قرقنة للخدمات الصحية ش.ش.و.ذ.م.م",
+      "matricule": "0686589/V/P/M/000",
+      "matricule_shown": "0686589/V P M/000",
+      "address_line1": "166 نهج أبو القاسم الشابي",
+      "address_line2": "تونس 1000",
+      "address": "166 نهج أبو القاسم الشابي، تونس 1000",
+      "phone": "+216 73 753 974",
+      "rne": "9965025W",
+      "capital": "10 000 دينار",
+      "created": "11/08/2004",
+      "activity": "الخدمات الصحية",
+      "legal_form": "ش.ش.و.ذ.م.م",
+      "city": "تونس",
+      "fax": "+216 73 207 319",
+      "email": "info@sante-services-kerkennah.tn",
+      "website": "www.sante-services-kerkennah.tn",
+      "manager": "أحمد الطرابلسي",
+      "employees": "22",
+      "issued": "05/08/2025",
+      "ref": "FS-661/2025"
+    },
+    "meta": {
+      "layout": "form",
+      "font": "Segoe UI",
+      "font_px": 15,
+      "palette": "#8a5a00",
+      "matricule_ltr_isolated": true,
+      "decor": {
+        "pattern": true,
+        "watermark": false,
+        "stamp": true,
+        "signature": false,
+        "stamp_overlaps_text": true
+      }
+    }
+  }
+]

@@ -18,6 +18,4 @@ data/raw/
 # runs/ is committed: every number in the docs points to a run folder
 experiments/out_*
 augraphy_cache/
-# the measured dataset is committed once, when final; until then it is rebuilt
-data/
-samples/
+# data/ and samples/ are committed: the exact images behind every reported number
