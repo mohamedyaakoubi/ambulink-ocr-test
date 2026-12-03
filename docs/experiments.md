@@ -28,6 +28,24 @@ was seen, and what was decided. Measured runs of the full pipeline also write a 
 
 ---
 
+## E07, 2026-12-03 05:50-06:20: PaddleOCR-VL 1.6 (local document VLM) on this laptop's CPU
+
+- **Why.** A local model that can read Arabic well, without cloud cost: the company asked for local
+  OCR or VLMs. PaddleOCR-VL 1.6 (0.9B parameters, Apache 2.0) leads OmniDocBench at 96.34% (Roboflow's
+  2026 ranking, https://roboflow.com/blog/best-open-source-ocr-models, read 2026-12-03) and lists Arabic
+  among 111 languages (https://arxiv.org/html/2601.21957v1).
+- **Setup needed.** `pip install "paddlex[ocr]==3.7.2"`, then `pip install sentencepiece==0.2.0`: version
+  0.2.3 was built for protobuf 7 and PaddlePaddle 3.2 pins protobuf 6 (VersionError at load).
+- **Script.** `experiments/e07_paddleocr_vl_feasibility.py` on `samples/fiche_ar.png` and
+  `data/images/dev/fr_001_photo.jpg`, CPU, while two other runs used the CPU too.
+- **Seen.** Model start 749 s; Arabic page 569 s; French photo 250 s. Arabic read exactly: the company name
+  with its legal form `ش.ش.و.ذ.م.م` (every other local engine garbled it) and the address
+  `166 نهج أبو القاسم الشابي تونس 1000`; tables come back as label/value cells. French photo: name, phone and
+  matricule right, one footer word misread ("Nutricole fiscal").
+- **Decided.** Too slow on this CPU for the whole set today. Next: use it only as a second reader on the
+  fields the review check flags, on a crop of that field (experiment E08).
+- **Not proved.** Two pages, loaded CPU; no GPU timing.
+
 ## E05, 2026-12-03 05:17-05:35: why the Gemini dev run froze (not rate limiting)
 
 - **Seen.** `python -m eval.run --engine gemini --split dev` printed image 63 at 05:16:59, then nothing
