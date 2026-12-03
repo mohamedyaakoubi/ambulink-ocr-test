@@ -33,3 +33,17 @@
   held-out test set and the real phone photos are the check.
 - The vendor's Arabic figure (MDPBench 76.26 for 1.6 and 94.20 for 1.8) is theirs; on our dev set the
   Arabic gain is from 0 to 19 sheets of 72 before extractor fixes.
+
+## Update, 2026-12-03 (later): PaddleOCR-VL-1.8 for both languages
+The routing above was chosen from dev results taken before the extractor fixes of E14. Replayed with
+the fixed extractor (`python -m eval.replay`), the dev set gives, sheets with all three fields right:
+
+| Dev set | French (72) | Arabic (72) | Total |
+|---|---|---|---|
+| PaddleOCR | 53 | 0 | 53 |
+| PaddleOCR-VL-1.8 | 58 | 28 | 86 |
+| Routed | 53 | 28 | 81 |
+
+So PaddleOCR-VL-1.8 alone is the main engine. The decision rests on the dev set; the held-out test set
+was not used to choose. PaddleOCR stays the fast option for French pages (about 2 s against about 16 s on
+this GPU). Engine `routed` stays in the code and in the test results as the measured alternative.

@@ -20,4 +20,4 @@ on a test says what the test does not prove.
 | 0006 | Engines compared; LayoutLM not used; local only, Gemini as reference; PaddleOCR-VL added, then 1.8 | Accepted, updated |
 | 0007 | Sheet design from public examples; no imitation of official forms | Accepted |
 | 0008 | Rewrite damaged legal forms from the official list; score with and without | Accepted |
-| 0009 | Arabic pages to PaddleOCR-VL-1.8 through llama.cpp, French pages to PaddleOCR | Accepted |
+| 0009 | PaddleOCR-VL-1.8 through llama.cpp; first routed by language, then for both languages | Accepted, updated |
