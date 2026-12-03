@@ -86,3 +86,12 @@ def test_value_level_with_a_side_band_label_belongs_to_the_card_label_above_it()
     f = extract(page)
     assert f["matricule_fiscal"].value == "3680996/V/A/M/000"
     assert f["address"].value == "طريق تونس كلم 10.5، بنزرت 7000"
+
+
+def test_word_boxes_of_one_label_are_joined():
+    # PaddleOCR returned the Arabic label "الشكل القانوني" as two boxes, right to left.
+    from ambulink_ocr.extract import merge_words
+    merged = merge_words([L("القانوني", 1307, 443, 1408, 484), L("الشكل", 1402, 442, 1480, 481),
+                          L("ش.ذ.م.م", 900, 445, 1000, 480)], rtl=True)
+    texts = sorted(m.text for m in merged)
+    assert "الشكل القانوني" in texts and "ش.ذ.م.م" in texts and len(merged) == 2
