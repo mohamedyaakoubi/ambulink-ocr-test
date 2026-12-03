@@ -5,11 +5,13 @@ Format, written like ``1234567/K/A/M/000``:
     1234567  seven digits
     K        key letter (never I, O or U)
     A        VAT code: A, P, B, D or N
-    M        category code: M (company), P (person), N (non-resident); C and E also exist
+    M        category code: one of M, P, C, N, E. LookupTax lists M (legal entity), P (person),
+             N (non-resident); gesty.tn (16 Oct 2026) and clic2up list M, P, C, N, E, with other
+             meanings (C commerçant, E établissement secondaire). The official DGI list was not checked.
     000      branch number: 000 for the head office
 
-Sources (read 2026-12-03): the DGI file specification on jibaya.tn, and
-https://lookuptax.com/docs/tax-identification-number/tunisia-tax-id-guide .
+Sources (read in a browser on 2026-12-03): https://www.lookuptax.com/docs/tax-identification-number/tunisia-tax-id-guide
+and https://gesty.tn/blog/matricule-fiscal-tunisie (format, key letter never I, O or U, VAT codes A P B D N).
 The formula of the key letter is not public, so only the format can be checked.
 
 What reaches the parser is messy in two known ways, both handled here:

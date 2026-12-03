@@ -19,3 +19,10 @@ otherwise ordinary three-letter words could pass as numbers.
 - Any order the display or the OCR produces is handled, and a wrong format is caught (`format_ok`).
 - The key letter cannot be checked, so a misread key letter that is still a valid letter passes.
 - Tests: `tests/test_matricule.py`, including the real outputs of E00.
+
+## Update, 2026-12-03: sources re-checked in a browser
+LookupTax lists the category codes M, P, N; gesty.tn ("Une lettre parmi M, P, C, N ou E", article of
+16 Oct 2026) and clic2up list M, P, C, N, E, and the sources give different meanings for N and P. The
+reader accepts all five letters. The official DGI list was not found during this test, so the category
+check is only as good as these secondary sources. The earlier citation of a DGI PDF on jibaya.tn came
+from a search summary and was not opened; it is dropped.
