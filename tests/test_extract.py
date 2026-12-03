@@ -144,3 +144,16 @@ def test_big_wrapped_name_under_a_small_label():
         L("INFORMATIONS CLÉS", 300, 260, 480, 275),
     ], "test", "fr")
     assert extract(page)["company_name"].value == "Société Assistance Médicale El Wafa SUARL"
+
+
+def test_row_label_with_its_own_value_does_not_claim_the_next_row():
+    # Boxes as PaddleOCR-VL-1.8 gave them on fr_000_clean (E13): table cells as wide as their column, so
+    # "Forme juridique" reaches over the value column of the address row just below it.
+    page = OcrPage([
+        L("Raison sociale", 160, 360, 723, 426), L("Ets Ambulances El Ons SUARL", 863, 360, 1426, 426),
+        L("Forme juridique", 160, 428, 723, 494), L("SA SARL SUARL", 863, 428, 1426, 494),
+        L("2. COORDONNÉES", 106, 520, 361, 553),
+        L("Adresse", 124, 538, 406, 623), L("130, Rue Abou El Kacem Chebbi 2100 Gafsa", 546, 538, 1394, 623),
+        L("Tél.", 124, 625, 406, 710), L("+216 98 416 584", 476, 625, 758, 710),
+    ], "paddle-vl-1.8", "fr")
+    assert extract(page)["address"].value == "130, Rue Abou El Kacem Chebbi 2100 Gafsa"

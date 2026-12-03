@@ -144,9 +144,10 @@ def _value_lines(hit: _Hit, lines: list[Line], label_lines: list[Line], rtl: boo
     same font size (a big name that wraps, like "... El Wafa" / "SUARL")."""
     L = hit.line
     labels = {id(l) for l in label_lines}
+    row_labels = _row_labels(lines, label_lines, rtl)
     same_row = [l for l in lines if id(l) not in labels and l is not L and _v_overlap(l, L) >= 0.5
                 and ((l.x1 <= L.x0 + 0.3 * L.height) if rtl else (l.x0 >= L.x1 - 0.3 * L.height))
-                and not _under_other_label(l, L, label_lines)]
+                and not _under_other_label(l, L, label_lines, row_labels)]
     same_row.sort(key=lambda l: -l.x1 if rtl else l.x0)
     picked = same_row[:1]
     if not picked:
@@ -184,11 +185,20 @@ def _owns(lab: Line, cand: Line, rtl: bool) -> bool:
     return lab.x0 >= cand.x1 - 0.3 * cand.height if rtl else lab.x1 <= cand.x0 + 0.3 * cand.height
 
 
-def _under_other_label(cand: Line, own: Line, label_lines: list[Line]) -> bool:
+def _under_other_label(cand: Line, own: Line, label_lines: list[Line], row_labels: set[int] = frozenset()) -> bool:
     """True when `cand` sits just under another label in the same column: it is that label's value
-    (cards), even if it is level with `own` (a side band next to the cards)."""
-    return any(lab is not own and _h_overlap(lab, cand) and 0 <= cand.y0 - lab.y1 <= 1.5 * lab.height
-               for lab in label_lines)
+    (cards), even if it is level with `own` (a side band next to the cards). A label whose value is on
+    its own row (`row_labels`, ids) owns nothing below it: PaddleOCR-VL gives table cells boxes as wide as
+    their column, so a row label's box reaches over the value column of the next row (E13)."""
+    return any(lab is not own and id(lab) not in row_labels and _h_overlap(lab, cand)
+               and 0 <= cand.y0 - lab.y1 <= 1.5 * lab.height for lab in label_lines)
+
+
+def _row_labels(lines: list[Line], label_lines: list[Line], rtl: bool) -> set[int]:
+    """Ids of the labels that have a non-label line on their own row, on the reading side."""
+    labels = {id(l) for l in label_lines}
+    return {id(lab) for lab in label_lines
+            if any(id(l) not in labels and _owns(lab, l, rtl) for l in lines)}
 
 
 # Tunisian legal forms, from the Code des sociétés commerciales (law 2000-93), names verbatim from the
