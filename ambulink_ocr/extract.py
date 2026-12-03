@@ -161,6 +161,8 @@ def _value_lines(hit: _Hit, lines: list[Line], label_lines: list[Line], rtl: boo
             nxt.sort(key=lambda l: l.y0)
             if not nxt or id(nxt[0]) in labels or len(picked) >= 3:
                 break
+            if _NOT_ADDRESS.search(clean(nxt[0].text)):
+                break  # a phone, e-mail or web address listed after the address (contact blocks)
             if any(lab is not L and _owns(lab, nxt[0], rtl) for lab in label_lines):
                 break  # that line is the value of another label's row
             cur = nxt[0]
@@ -266,9 +268,17 @@ def merge_words(lines: list[Line], rtl: bool) -> list[Line]:
     return merged
 
 
+_NOT_ADDRESS = re.compile(r"@|www\.|https?:|^\W*\+?\d[\d\s.\-/]{7,}\W*$")  # e-mail, web address, phone
+
+
+def _is_noise(l: Line) -> bool:
+    """One or two characters read with low confidence: an icon or a speck, not text."""
+    return len(l.text.strip()) <= 2 and not l.alt.strip() and l.conf < 0.7
+
+
 def extract(page: OcrPage) -> dict[str, Field]:
     rtl = page.lang == "ar"
-    lines = merge_words([l for l in page.lines if l.text.strip() or l.alt.strip()], rtl)
+    lines = merge_words([l for l in page.lines if (l.text.strip() or l.alt.strip()) and not _is_noise(l)], rtl)
     comma = "، " if rtl else ", "
     hits = [h for h in (_match_label(l) for l in lines) if h]
     label_lines = [h.line for h in hits]

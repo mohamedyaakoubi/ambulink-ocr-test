@@ -123,3 +123,13 @@ def test_address_continues_past_a_card_label_on_the_far_side():
         L("بنزرت 7000", 1037, 431, 1147, 458), L("عدد العاملين", 315, 439, 387, 461),
     ], "test", "ar")
     assert extract(page)["address"].value == "طريق تونس كلم 10.5، بنزرت 7000"
+
+
+def test_address_stops_at_a_phone_line_and_icons_are_dropped():
+    # Modern design: contact block with icons and no labels.
+    page = OcrPage([
+        L("العنوان", 1472, 462, 1543, 501), L("Q", 1510, 516, 1533, 541, conf=0.55),
+        L("طريق تونس كلم 10.5", 1268, 519, 1495, 553), L("بنزرت 7000", 1350, 564, 1494, 596),
+        L("+216 71 961 838", 1274, 629, 1492, 657),
+    ], "test", "ar")
+    assert extract(page)["address"].value == "طريق تونس كلم 10.5، بنزرت 7000"
