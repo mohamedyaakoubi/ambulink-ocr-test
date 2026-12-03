@@ -16,17 +16,20 @@ from playwright.sync_api import sync_playwright
 
 
 @contextmanager
-def renderer(scale: float = 2.0):
-    """Yield a function html -> PNG bytes. One browser is reused for every sheet."""
+def renderer(scale: float = 2.0, viewport: tuple[int, int] = (794, 1123)):
+    """Yield a function html -> image bytes of one element. One browser is reused for every call.
+
+    The defaults render a sheet (A4 at 96 dpi, element #sheet, PNG); other figures pass their own
+    viewport, selector and Playwright screenshot options (type, quality, omit_background)."""
     channel = os.environ.get("SHEET_BROWSER", "msedge")
     with sync_playwright() as p:
         browser = p.chromium.launch(channel=None if channel == "chromium" else channel)
-        page = browser.new_page(viewport={"width": 794, "height": 1123}, device_scale_factor=scale)
+        page = browser.new_page(viewport={"width": viewport[0], "height": viewport[1]}, device_scale_factor=scale)
 
-        def render(html: str) -> bytes:
+        def render(html: str, selector: str = "#sheet", **shot) -> bytes:
             page.set_content(html, wait_until="load")
             page.evaluate("document.fonts.ready")
-            return page.locator("#sheet").screenshot(type="png")
+            return page.locator(selector).screenshot(**({"type": "png"} | shot))
 
         render.browser_version = f"{channel} {browser.version}"
         try:
