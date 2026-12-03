@@ -68,31 +68,53 @@ for what is reachable: it is not proposed, because the documents would leave the
 
 ### Results by environment
 
-**Sheets with all three fields right, per environment.** Clean, scanned and photographed: 32 test sheets
-each (16 French, 16 Arabic). Real phone photos: 68 photos of sheets on a screen (26 French, 42 Arabic).
+**Sheets with all three fields right, per environment and language.** Test set: 16 French and 16 Arabic
+sheets per environment, 96 in total. Real phone photos: 68 photos of sheets on a screen (26 French, 42
+Arabic).
 
-| Engine | Clean | Scanned | Photographed | Real phone photos |
-|---|---|---|---|---|
-| **PaddleOCR-VL-1.8** | **23/32** | **17/32** | **18/32** | **13/68** |
-| Routed (PaddleOCR for French, VL-1.8 for Arabic) | 24/32 | 16/32 | 15/32 | 7/68 |
-| PaddleOCR | 18/32 | 11/32 | 11/32 | 5/68 |
-| OCRia-nano-1 | 13/32 | 5/32 | 8/32 | 0/68 |
-| Tesseract, line mode | 13/32 | 2/32 | 8/32 | not run |
-| Tesseract, page mode | 7/32 | 5/32 | 5/32 | not run |
-| Gemini 3.8 Flash (cloud reference) | 32/32 | 32/32 | 32/32 | not run |
+| Engine | Language | Clean | Scanned | Photographed | Test total | Real phone photos |
+|---|---|---|---|---|---|---|
+| **PaddleOCR-VL-1.8** | French | 14/16 | 12/16 | 15/16 | 41/48 | 12/26 |
+|  | Arabic | 9/16 | 5/16 | 3/16 | 17/48 | 1/42 |
+|  | Both | **23/32** | **17/32** | **18/32** | **58/96** | **13/68** |
+| Routed (PaddleOCR for French, VL-1.8 for Arabic) | French | 15/16 | 11/16 | 12/16 | 38/48 | 6/26 |
+|  | Arabic | 9/16 | 5/16 | 3/16 | 17/48 | 1/42 |
+|  | Both | **24/32** | **16/32** | **15/32** | **55/96** | **7/68** |
+| PaddleOCR | French | 15/16 | 11/16 | 11/16 | 37/48 | 5/26 |
+|  | Arabic | 3/16 | 0/16 | 0/16 | 3/48 | 0/42 |
+|  | Both | **18/32** | **11/32** | **11/32** | **40/96** | **5/68** |
+| OCRia-nano-1 | French | 13/16 | 5/16 | 8/16 | 26/48 | 0/26 |
+|  | Arabic | 0/16 | 0/16 | 0/16 | 0/48 | 0/42 |
+|  | Both | **13/32** | **5/32** | **8/32** | **26/96** | **0/68** |
+| Tesseract, line mode | French | 13/16 | 2/16 | 8/16 | 23/48 | not run |
+|  | Arabic | 0/16 | 0/16 | 0/16 | 0/48 | not run |
+|  | Both | **13/32** | **2/32** | **8/32** | **23/96** | not run |
+| Tesseract, page mode | French | 7/16 | 5/16 | 5/16 | 17/48 | not run |
+|  | Arabic | 0/16 | 0/16 | 0/16 | 0/48 | not run |
+|  | Both | **7/32** | **5/32** | **5/32** | **17/96** | not run |
+| Gemini 3.8 Flash (cloud reference) | French | 16/16 | 16/16 | 16/16 | 48/48 | not run |
+|  | Arabic | 16/16 | 16/16 | 16/16 | 48/48 | not run |
+|  | Both | **32/32** | **32/32** | **32/32** | **96/96** | not run |
 
-**PaddleOCR-VL-1.8, field by field, per environment:**
+**PaddleOCR-VL-1.8, field by field, per environment and language:**
 
-| Field | Clean | Scanned | Photographed | Real phone photos |
-|---|---|---|---|---|
-| Company name | 28/32 | 27/32 | 26/32 | 39/68 |
-| Matricule fiscal | 32/32 | 30/32 | 32/32 | 54/68 |
-| Address | 25/32 | 18/32 | 20/32 | 15/68 |
+| Field | Language | Clean | Scanned | Photographed | Test total | Real phone photos |
+|---|---|---|---|---|---|---|
+| Company name | French | 14/16 | 15/16 | 16/16 | 45/48 | 22/26 |
+|  | Arabic | 14/16 | 12/16 | 10/16 | 36/48 | 17/42 |
+|  | Both | **28/32** | **27/32** | **26/32** | **81/96** | **39/68** |
+| Matricule fiscal | French | 16/16 | 15/16 | 16/16 | 47/48 | 21/26 |
+|  | Arabic | 16/16 | 15/16 | 16/16 | 47/48 | 33/42 |
+|  | Both | **32/32** | **30/32** | **32/32** | **94/96** | **54/68** |
+| Address | French | 15/16 | 12/16 | 15/16 | 42/48 | 12/26 |
+|  | Arabic | 10/16 | 6/16 | 5/16 | 21/48 | 3/42 |
+|  | Both | **25/32** | **18/32** | **20/32** | **63/96** | **15/68** |
 
-- Scans and simulated photos cost the main engine 5 to 6 sheets of 32 against clean pages; the address is
-  the field that suffers most.
-- The real phone photos are much harder than the simulated ones: blur, glare and a screen's pixels. The
-  matricule still comes through on 54 of 68; the address on 15.
+- French holds up in every simulated environment (14, 12 and 15 of 16 sheets fully right); Arabic drops
+  from 9 of 16 on clean pages to 3 of 16 on photos, almost all of it in the address.
+- The matricule reads the same in both languages (47 of 48 each), because it is Latin letters and digits.
+- The real phone photos are much harder than the simulated ones (blur, glare, a screen's pixels): French
+  12 of 26 sheets, Arabic 1 of 42. The matricule still comes through on 54 of 68.
 - Tesseract and Gemini were not run on the real photos.
 
 <details>
