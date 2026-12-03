@@ -28,6 +28,16 @@ ROOT = Path(__file__).resolve().parents[2]
 PAGE_LANGS = {"fr": "fra", "ar": "ara+eng"}
 
 
+def configure_tesseract() -> None:
+    """Tell pytesseract where the Tesseract program is: $TESSERACT_CMD, else the Windows default path,
+    else whatever is on PATH. Used by the engine and by language detection."""
+    cmd = os.environ.get("TESSERACT_CMD")
+    if cmd:
+        pytesseract.pytesseract.tesseract_cmd = cmd
+    elif os.name == "nt" and Path(r"C:\Program Files\Tesseract-OCR\tesseract.exe").exists():
+        pytesseract.pytesseract.tesseract_cmd = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
+
+
 class TesseractEngine:
     def __init__(self, models: str = "std", mode: str = "lines", stacked: bool = False):
         self.models = models
@@ -36,11 +46,7 @@ class TesseractEngine:
         # accurate in experiment E02, so it is an option, not the default.
         self.stacked = stacked
         self.name = f"tesseract-{mode}" + ("" if models == "std" else f"-{models}") + ("-stacked" if stacked else "")
-        cmd = os.environ.get("TESSERACT_CMD")
-        if cmd:
-            pytesseract.pytesseract.tesseract_cmd = cmd
-        elif os.name == "nt" and Path(r"C:\Program Files\Tesseract-OCR\tesseract.exe").exists():
-            pytesseract.pytesseract.tesseract_cmd = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
+        configure_tesseract()
         self.tessdata = ROOT / "models" / f"tessdata_{models}"
 
     def available(self) -> tuple[bool, str]:
@@ -151,6 +157,8 @@ def _group_words(d: dict) -> list[Line]:
 
 def detect_script(image) -> str | None:
     """'ar' or 'fr' from Tesseract's script detection (OSD), or None if it cannot tell."""
+    configure_tesseract()
+    os.environ["TESSDATA_PREFIX"] = str(ROOT / "models" / "tessdata_std")
     try:
         osd = pytesseract.image_to_osd(image, config="--psm 0")
     except pytesseract.TesseractError:
