@@ -55,7 +55,7 @@ def run(path: str | Path, engine, lang: str | None = None) -> dict:
         fields = engine.extract_fields(img, lang)
         notes = []
     else:
-        flat, inverted = preprocess.lighten_dark_backgrounds(flat)
+        flat, inverted = preprocess.lighten_dark_backgrounds(flat, page_found=flattened)
         if getattr(engine, "scale_text", True):
             scaled, scale = preprocess.normalise_scale(flat)
         else:

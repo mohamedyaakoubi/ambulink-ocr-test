@@ -129,16 +129,27 @@ def find_lines(img: np.ndarray) -> tuple[list[tuple[int, int, int, int]], np.nda
     return boxes, gray_clean
 
 
-def lighten_dark_backgrounds(img: np.ndarray, dark_below: int = 110) -> tuple[np.ndarray, float]:
+def lighten_dark_backgrounds(img: np.ndarray, dark_below: int = 110, page_found: bool = True) -> tuple[np.ndarray, float]:
     """Invert the parts of the page whose background is dark (a coloured side band, a dark header),
     so light text on a dark ground becomes dark text on a light ground, which OCR engines expect.
-    Returns the image and the share of the page that was inverted. Light pages are left unchanged."""
+    Returns the image and the share of the page that was inverted. Light pages are left unchanged.
+
+    When the page was not found in a photo (`page_found=False`), dark regions touching the image border
+    are the desk, not the sheet, and are left alone: inverting them turned one photo into a negative
+    and PaddleOCR-VL read six lines of it (experiment E09)."""
     gray = to_gray(img)
     h, w = gray.shape
     scale = 400 / max(h, w)
     small = cv2.resize(gray, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
     background = cv2.medianBlur(small, 31)  # text strokes vanish; the ground they sit on stays
     mask = (background < dark_below).astype(np.uint8)
+    if not page_found:
+        n, labels, stats, _ = cv2.connectedComponentsWithStats(mask, connectivity=8)
+        sh, sw = mask.shape
+        for i in range(1, n):
+            x, y, w2, h2, _ = stats[i]
+            if x == 0 or y == 0 or x + w2 >= sw or y + h2 >= sh:
+                mask[labels == i] = 0  # touches the border: the desk around the sheet
     share = float(mask.mean())
     if share < 0.01 or share > 0.6:
         return img, 0.0  # nothing dark enough, or a dark photo frame: leave the page as it is

@@ -20,3 +20,13 @@ def test_dark_band_is_inverted_and_light_page_is_not():
     page[:, :250] = (60, 40, 30)          # a dark side band
     out, share = preprocess.lighten_dark_backgrounds(page)
     assert 0.25 < share < 0.4 and out[500, 100].mean() > 150
+
+
+def test_desk_around_an_unflattened_photo_is_not_inverted():
+    photo = np.full((1000, 800, 3), 50, np.uint8)       # dark desk
+    photo[100:900, 150:650] = 255                        # the sheet
+    photo[100:900, 150:300] = (60, 40, 30)               # its dark side band touches the desk
+    _, share = preprocess.lighten_dark_backgrounds(photo, page_found=False)
+    assert share == 0.0                                  # nothing inside the sheet that is not desk-connected
+    out, share = preprocess.lighten_dark_backgrounds(photo[100:900, 150:650].copy(), page_found=True)
+    assert share > 0.2                                    # once the page is found, the band is inverted
