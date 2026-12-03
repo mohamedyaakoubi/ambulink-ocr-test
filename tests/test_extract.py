@@ -106,6 +106,16 @@ def test_damaged_legal_forms_get_their_official_spelling():
     assert n("مجمع قرقنة لإسعاف شخ") == "مجمع قرقنة لإسعاف شخ"   # letters do not match a form: unchanged
 
 
+def test_legal_form_list_comes_from_the_law_not_from_the_generator():
+    from ambulink_ocr.extract import LEGAL_FORM_SPELLING, normalise_legal_form as n
+    # In Arabic, SNC and SP share initials (شم), and so do SCS and SCA (شمب): ambiguous, never rewritten.
+    assert "شم" not in LEGAL_FORM_SPELLING and "شمب" not in LEGAL_FORM_SPELLING
+    assert n("شركة النور ش م") == "شركة النور ش م"
+    # French forms the generator never prints are in the list.
+    assert n("Société Ennour S.N.C") == "Société Ennour SNC"
+    assert n("شركة النور للمساعدة") == "شركة النور للمساعدة"  # ordinary words are never rewritten
+
+
 def test_address_continues_past_a_card_label_on_the_far_side():
     # Modern design, right to left: a card label to the LEFT of the address's second line is not its owner.
     page = OcrPage([

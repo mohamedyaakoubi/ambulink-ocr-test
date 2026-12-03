@@ -66,6 +66,7 @@ class Field:
     needs_review: bool
     source: str          # "label", "label+alt", "pattern", "fallback" or "none"
     format_valid: bool | None = None
+    raw_value: str | None = None  # before any rewriting (legal form); scored separately
 
 
 def _soft(text: str) -> str:
@@ -182,20 +183,59 @@ def _under_other_label(cand: Line, own: Line, label_lines: list[Line]) -> bool:
                for lab in label_lines)
 
 
-# Tunisian legal forms, keyed by their letters without dots or spaces. OCR keeps the letters of these
-# abbreviations but loses dots and spacing ("ش.ذ.م.م" -> "ش ذمم"); a database stores the official form.
-LEGAL_FORM_SPELLING = {"شذمم": "ش.ذ.م.م", "شخا": "ش.خ.ا", "ششوذمم": "ش.ش.و.ذ.م.م",
-                       "SARL": "SARL", "SUARL": "SUARL", "SA": "SA"}
+# Tunisian legal forms, from the Code des sociétés commerciales (law 2000-93), names verbatim from the
+# section titles of the official Arabic text published by the CMF (read 2026-12-03):
+# https://cmf.tn/sites/default/files/pdfs/reglementation/textes-reference/Code%20des%20soci%C3%A9t%C3%A9s%20commerciales%20arabe.pdf
+OFFICIAL_FORMS = [  # (French abbreviation, official Arabic name)
+    ("SNC", "شركة المفاوضة"),
+    ("SCS", "شركة المقارضة البسيطة"),
+    ("SP", "شركة المحاصة"),
+    ("SARL", "الشركة ذات المسؤولية المحدودة"),
+    ("SUARL", "شركة الشخص الواحد ذات المسؤولية المحدودة"),
+    ("SA", "الشركة خفية الإسم"),
+    ("SCA", "شركة المقارضة بالأسهم"),
+]
+
+
+def _initials(name: str) -> str:
+    """Arabic abbreviation of an official name: first letter of each word, article ال dropped
+    ("شركة ذات مسؤولية محدودة" -> "شذمم"). The code defines no abbreviations; this is how they are formed."""
+    letters = []
+    for w in name.split():
+        w = w[2:] if w.startswith("ال") and len(w) > 3 else w
+        letters.append(w[0].translate(_SOFT))
+    return "".join(letters)
+
+
+def _build_spelling() -> dict[str, str]:
+    forms_by_letters: dict[str, set[str]] = {}
+    spelling: dict[str, str] = {}
+    for fr, ar in OFFICIAL_FORMS:
+        for key, written in ((fr.upper(), fr), (_initials(ar), ".".join(_initials(ar)))):
+            forms_by_letters.setdefault(key, set()).add(fr)
+            spelling[key] = written
+    # Two forms with the same initials (SCS and SCA both give شمب) are ambiguous: never rewritten.
+    return {k: spelling[k] for k, forms in forms_by_letters.items() if len(forms) == 1}
+
+
+LEGAL_FORM_SPELLING = _build_spelling()
 
 
 def normalise_legal_form(name: str) -> str:
-    """Rewrite a damaged legal form at the end of a company name to its official spelling, when the
-    letters of the last one to four tokens are exactly those of a known form. Otherwise unchanged."""
+    """Rewrite a damaged legal-form abbreviation at the end of a company name to its standard spelling,
+    when the letters of the last one to four tokens are exactly those of one official form and every
+    token is short (an abbreviation, not a word). Otherwise the name is returned unchanged.
+
+    OCR keeps the letters of these abbreviations but loses dots and spacing ("ش.ذ.م.م" -> "ش ذمم").
+    Scores are reported with and without this step (decision record 0008)."""
     tokens = name.split()
     for k in (4, 3, 2, 1):
         if len(tokens) <= k:
             continue
-        letters = re.sub(r"[\W_\d]", "", "".join(tokens[-k:]))
+        tail = tokens[-k:]
+        letters = re.sub(r"[\W_\d]", "", "".join(tail)).translate(_SOFT)
+        if not letters or any(len(re.sub(r"[\W_\d]", "", tok)) > 5 for tok in tail):
+            continue
         form = LEGAL_FORM_SPELLING.get(letters) or LEGAL_FORM_SPELLING.get(letters.upper())
         if form:
             return " ".join(tokens[:-k] + [form])
@@ -260,30 +300,32 @@ def _choose(field: str, candidates: list, lines: list[Line], rtl: bool) -> Field
             for reading, tag in ((text, "label"), (alt, "label+alt")):
                 m = mf.parse(reading) if reading else None
                 if m:
-                    return Field(m.canonical(), conf, conf < REVIEW_BELOW, tag, True)
+                    return Field(m.canonical(), conf, conf < REVIEW_BELOW, tag, True, raw_value=reading)
         # No usable label: any line of the page whose text has the matricule format.
         for l in sorted(lines, key=lambda l: -l.conf):
             for reading in (l.text, l.alt):
                 m = mf.parse(reading) if reading else None
                 if m:
                     c = l.conf * 0.85
-                    return Field(m.canonical(), c, True if c < REVIEW_BELOW else False, "pattern", True)
+                    return Field(m.canonical(), c, c < REVIEW_BELOW, "pattern", True, raw_value=reading)
         raw = candidates[0][0] if candidates else None
-        return Field(raw or None, 0.0, True, "label" if raw else "none", False)
+        return Field(raw or None, 0.0, True, "label" if raw else "none", False, raw_value=raw or None)
 
     if candidates:
         text, _alt, conf, src = max(candidates, key=lambda c: (bool(c[0]), c[2]))
         if text:
+            raw = text
             if field == "company_name":
                 text = normalise_legal_form(text)
-            return Field(text, conf, conf < REVIEW_BELOW, src)
+            return Field(text, conf, conf < REVIEW_BELOW, src, raw_value=raw)
 
     if field == "company_name":  # no label: a line that ends with a legal form
         named = [l for l in lines if LEGAL_FORMS.search(clean(l.text))]
         if named:
             best = max(named, key=lambda l: (l.height, l.conf))
             c = best.conf * 0.8
-            return Field(normalise_legal_form(_strip(clean(best.text))), c, True, "fallback")
+            raw = _strip(clean(best.text))
+            return Field(normalise_legal_form(raw), c, True, "fallback", raw_value=raw)
     return Field(None, 0.0, True, "none")
 
 
