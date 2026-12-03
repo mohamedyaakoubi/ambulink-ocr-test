@@ -16,8 +16,10 @@ Writes to docs/img/:
 - errors-light.png, errors-dark.png: where the wrong fields come from (eval.error_split), test set.
 
 Charts use one categorical palette checked for colour-blind separation (worst adjacent pair: OKLab
-delta E 12.6 in light, 12.8 in dark) and print every value, so no colour has to be read alone. They
-have a transparent background, one version per GitHub theme.
+delta E 12.6 in light, 12.8 in dark) and print every value, so no colour has to be read alone. Each
+comes in a light and a dark version on a solid background of its own: GitHub picks the version by the
+browser's colour scheme, which can differ from GitHub's own theme (seen 2026-12-03: the light chart on
+a dark page), so a transparent chart could end up with dark text on a dark page.
 """
 
 from __future__ import annotations
@@ -41,10 +43,10 @@ from eval.score import FIELDS  # noqa: E402
 from generator.render import renderer  # noqa: E402
 
 OUT = ROOT / "docs" / "img"
-THEMES = {
-    "light": {"text": "#1f2328", "muted": "#59636e", "grid": "#d1d9e0",
+THEMES = {  # bg: GitHub's light subtle canvas and dark canvas
+    "light": {"bg": "#f6f8fa", "text": "#1f2328", "muted": "#59636e", "grid": "#d1d9e0",
               "s1": "#257de0", "s2": "#f47230", "s3": "#00b894"},
-    "dark": {"text": "#e6edf3", "muted": "#9198a1", "grid": "#3d444d",
+    "dark": {"bg": "#0d1117", "text": "#e6edf3", "muted": "#9198a1", "grid": "#3d444d",
              "s1": "#338ced", "s2": "#e76624", "s3": "#00a888"},
 }
 TEST_RUNS = [
@@ -253,7 +255,7 @@ def results_html(theme: str) -> str:
             f"<span><i style='background:var(--s2)'></i>Arabic (48 sheets)</span></div>"
             f"<div class='plot'><div class='grid'>{grid}</div>"
             + "".join(row(n, r) for n, r in TEST_RUNS) + row(*REFERENCE_RUN, ref=True) + "</div></div>")
-    css = (f"#fig{{color:{t['text']};padding:14px 18px 30px;--s1:{t['s1']};--s2:{t['s2']};}}"
+    css = (f"#fig{{color:{t['text']};background:{t['bg']};padding:14px 18px 30px;--s1:{t['s1']};--s2:{t['s2']};}}"
            ".t{font-size:17px;font-weight:600;margin-bottom:8px;}"
            f".lg{{display:flex;gap:20px;font-size:13.5px;color:{t['muted']};margin:0 0 12px 330px;}}"
            ".lg i{display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:-1px;border-radius:2px;}"
@@ -297,7 +299,7 @@ def errors_html(theme: str) -> str:
     legend = "".join(f"<span><i style='background:var(--{s})'></i><b>{p}</b>{d}</span>" for p, s, d in parts)
     body = (f"<div id='fig'><div class='t'>Test set: where each field's result comes from (48 sheets per row)</div>"
             f"<div class='lg'>{legend}</div><div class='ps'>{panels}</div></div>")
-    css = (f"#fig{{color:{t['text']};padding:14px 18px 16px;--s1:{t['s1']};--s2:{t['s2']};--s3:{t['s3']};}}"
+    css = (f"#fig{{color:{t['text']};background:{t['bg']};padding:14px 18px 16px;--s1:{t['s1']};--s2:{t['s2']};--s3:{t['s3']};}}"
            ".t{font-size:17px;font-weight:600;margin-bottom:8px;}"
            f".lg{{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:14px;color:{t['text']};margin-bottom:14px;}}"
            ".lg i{display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:-1px;border-radius:2px;}"
@@ -314,8 +316,8 @@ def main() -> None:
         (OUT / "hero.jpg").write_bytes(render(hero_html(), "#fig", type="jpeg", quality=82))
         (OUT / "conditions.jpg").write_bytes(render(conditions_html(), "#fig", type="jpeg", quality=82))
         for theme in THEMES:
-            (OUT / f"results-{theme}.png").write_bytes(render(results_html(theme), "#fig", omit_background=True))
-            (OUT / f"errors-{theme}.png").write_bytes(render(errors_html(theme), "#fig", omit_background=True))
+            (OUT / f"results-{theme}.png").write_bytes(render(results_html(theme), "#fig"))
+            (OUT / f"errors-{theme}.png").write_bytes(render(errors_html(theme), "#fig"))
     for p in sorted(OUT.iterdir()):
         print(f"{p.relative_to(ROOT).as_posix()}: {p.stat().st_size / 1024:.0f} KB")
 
