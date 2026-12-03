@@ -28,6 +28,37 @@ was seen, and what was decided. Measured runs of the full pipeline also write a 
 
 ---
 
+## E05, 2026-12-03 05:17-05:35: why the Gemini dev run froze (not rate limiting)
+
+- **Seen.** `python -m eval.run --engine gemini --split dev` printed image 63 at 05:16:59, then nothing
+  for over six minutes; the run was stopped and its unfinished folder deleted (no summary existed).
+- **Question.** Was Vertex AI rate-limiting us (HTTP 429), or did a request stall?
+- **Read in the installed google-genai 3.7.0 source** (`google/genai/_api_client.py`):
+  - with no `retry_options`, `retry_args()` returns `stop_after_attempt(1)`: the SDK makes one attempt
+    and does not retry 429s on its own;
+  - with no `HttpOptions.timeout`, the HTTP client gets `timeout=None`: it waits forever.
+- **Conclusion.** A 429 is an answer and comes back at once; it would have reached our own retry loop,
+  which waits at most about 60 s in total (2 + 8 + 18 + 32 s) and then records an error and goes on. A
+  six-minute silence therefore means a request whose answer never came: a stalled connection. Whether
+  the stall was on the network or on Google's side cannot be told from this run, which logged nothing.
+- **Changed.** Each request now has a 60 s time limit (`366d827`), and every failed attempt (status
+  code, error type, message, wait) is written into the run manifest under `usage.failed_attempts`
+  (`59c8299`). From the next run on, rate limiting would show as counted 429s.
+
+## E04, 2026-12-03 05:05-05:30: language detection failed on a quarter of the dev set
+
+- **Runs.** `runs/20261203-050504_ocria_dev` and `runs/20261203-050934_tesseract-page_dev` (144 dev
+  images, dataset of commit `c7a2af1`).
+- **Seen.** `lang_detected_ok` was 73.6% in both: 106 of 144. Tesseract's script detection gave no
+  answer on 36 images (27 photos, 8 scans, 1 clean render), and the pipeline then assumed French, so
+  Arabic photos were read with French models by every engine and failed entirely.
+- **Changed** (`7fdc53d`). Detection runs on the flattened page, and when it still gives nothing, one
+  quick reading with Arabic and French models together counts letters (Arabic if at least 30%).
+- **Measured** with a script over the same 144 images (not a full run): 143 of 144 right, about
+  0.9 s per image; the one miss is a French photo taken for Arabic.
+- **Consequence.** The two runs above are kept as the "before" evidence; every engine is run again
+  on dev with the fix.
+
 ## E03, 2026-12-03 04:15-04:21: first OCRia-nano-1 runs, and three extractor bugs they exposed
 
 - **Command.** `python -m eval.run --engine ocria --split all` on the 18-image check set (3 companies
