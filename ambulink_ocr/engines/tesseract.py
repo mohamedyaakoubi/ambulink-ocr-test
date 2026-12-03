@@ -18,6 +18,7 @@ import os
 import time
 from pathlib import Path
 
+import numpy as np
 import pytesseract
 
 from .. import preprocess
@@ -28,10 +29,13 @@ PAGE_LANGS = {"fr": "fra", "ar": "ara+eng"}
 
 
 class TesseractEngine:
-    def __init__(self, models: str = "std", mode: str = "lines"):
+    def __init__(self, models: str = "std", mode: str = "lines", stacked: bool = False):
         self.models = models
         self.mode = mode
-        self.name = f"tesseract-{mode}" + ("" if models == "std" else f"-{models}")
+        # stacked: all line cuts in one image, one Tesseract call. About 8x faster but much less
+        # accurate in experiment E02, so it is an option, not the default.
+        self.stacked = stacked
+        self.name = f"tesseract-{mode}" + ("" if models == "std" else f"-{models}") + ("-stacked" if stacked else "")
         cmd = os.environ.get("TESSERACT_CMD")
         if cmd:
             pytesseract.pytesseract.tesseract_cmd = cmd
@@ -68,15 +72,51 @@ class TesseractEngine:
     def _read_lines(self, image, lang: str) -> list[Line]:
         boxes, clean = preprocess.find_lines(image)
         h, w = clean.shape
-        out = []
+        crops = []
         for (x0, y0, x1, y1) in boxes:
             pad_y, pad_x = max(4, (y1 - y0) // 4), max(6, (y1 - y0) // 2)
-            crop = clean[max(0, y0 - pad_y):min(h, y1 + pad_y), max(0, x0 - pad_x):min(w, x1 + pad_x)]
-            main = _join(self._run(crop, "fra" if lang == "fr" else "ara", 7))
-            if not main[0]:
+            crops.append(clean[max(0, y0 - pad_y):min(h, y1 + pad_y), max(0, x0 - pad_x):min(w, x1 + pad_x)])
+        main_lang = "fra" if lang == "fr" else "ara"
+        if self.stacked:
+            mains = self._read_stacked(crops, main_lang, rtl=(lang == "ar"))
+            alts = self._read_stacked(crops, "eng", rtl=True) if lang == "ar" else [("", 0.0)] * len(crops)
+        else:
+            mains = [_join(self._run(c, main_lang, 7)) for c in crops]
+            alts = [_join(self._run(c, "eng", 7)) if lang == "ar" else ("", 0.0) for c in crops]
+        return [Line(m[0], m[1], box, a[0]) for box, m, a in zip(boxes, mains, alts) if m[0] or a[0]]
+
+    def _read_stacked(self, crops: list, lang: str, rtl: bool) -> list[tuple[str, float]]:
+        """Paste every line cut on its own row of one white image, read it once (mode 4, one column),
+        and give each word back to the row its centre falls in."""
+        if not crops:
+            return []
+        gap = max(12, int(np.median([c.shape[0] for c in crops]) * 0.8))
+        width = max(c.shape[1] for c in crops) + 2 * gap
+        height = sum(c.shape[0] for c in crops) + gap * (len(crops) + 1)
+        canvas = np.full((height, width), 255, np.uint8)
+        bands, y = [], gap
+        for c in crops:
+            x = width - gap - c.shape[1] if rtl else gap
+            canvas[y:y + c.shape[0], x:x + c.shape[1]] = c
+            bands.append((y, y + c.shape[0]))
+            y += c.shape[0] + gap
+        d = self._run(canvas, lang, 4)
+        words: list[list[tuple[int, str, float]]] = [[] for _ in crops]
+        for i, word in enumerate(d["text"]):
+            if not word.strip() or float(d["conf"][i]) < 0:
                 continue
-            alt = _join(self._run(crop, "eng", 7))[0] if lang == "ar" else ""
-            out.append(Line(main[0], main[1], (x0, y0, x1, y1), alt))
+            cy = d["top"][i] + d["height"][i] / 2
+            for k, (b0, b1) in enumerate(bands):
+                if b0 - gap / 2 <= cy < b1 + gap / 2:
+                    words[k].append((d["left"][i], word, float(d["conf"][i])))
+                    break
+        out = []
+        for ws in words:
+            if not ws:
+                out.append(("", 0.0))
+                continue
+            # Tesseract lists words in reading order; keep that order (right to left on Arabic rows).
+            out.append((" ".join(w for _, w, _ in ws), sum(c for _, _, c in ws) / len(ws) / 100))
         return out
 
 

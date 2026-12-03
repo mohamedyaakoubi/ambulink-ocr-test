@@ -3,15 +3,15 @@
 
 from __future__ import annotations
 
-ENGINES = ("tesseract-lines", "tesseract-page", "tesseract-lines-best", "paddle", "ocria", "gemini")
+ENGINES = ("tesseract-lines", "tesseract-lines-stacked", "tesseract-page", "tesseract-lines-best", "paddle", "ocria", "gemini")
 
 
 def get_engine(name: str):
     if name.startswith("tesseract"):
         from .tesseract import TesseractEngine
         mode = "page" if "page" in name else "lines"
-        models = "best" if name.endswith("-best") else "std"
-        return TesseractEngine(models=models, mode=mode)
+        models = "best" if "-best" in name else "std"
+        return TesseractEngine(models=models, mode=mode, stacked="stacked" in name)
     if name == "paddle":
         from .paddle import PaddleEngine
         return PaddleEngine()
