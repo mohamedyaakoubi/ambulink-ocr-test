@@ -23,10 +23,46 @@ was seen, and what was decided. Measured runs of the full pipeline also write a 
 | Browser used to render sheets | Microsoft Edge 158.0.4370.45, through Playwright 1.65.2 |
 | OpenCV | opencv-contrib-python 4.10.0.84 |
 | Augraphy | 8.2.6 |
-| PaddlePaddle / PaddleOCR | 3.2.0 (CPU) / 3.7.0 |
+| PaddlePaddle / PaddleOCR | 3.2.0 (CPU) / 3.7.0; from E12 on, paddlepaddle-gpu 3.2.2 (CUDA 12.6 build) |
 | LiteParse (OCRia-nano-1) | 2.21.5 |
+| GPU (E12 on) | NVIDIA GeForce GTX 1650 Max-Q, 4,095 MiB, Turing, compute capability 7.5, driver 610.78; CUDA 12.8 and cuDNN 9.7 from the NVIDIA toolkit |
 
 ---
+
+## E12, 2026-12-03 09:30-09:50: PaddleOCR-VL 1.6 does not run on this laptop's 4 GB GPU
+
+- **Question.** Can PaddleOCR-VL 1.6 (958.6 M parameters, counted from the header of its
+  `model.safetensors`) run on the GPU, where E07 and E09 measured 100 to 570 s per page on the CPU?
+- **Setup.** `paddlepaddle-gpu==3.2.2` from the CUDA 12.6 index, installed without its NVIDIA pip
+  dependencies (no disk space for them that day); it uses the CUDA 12.8 toolkit on `PATH`.
+  `paddle.utils.run_check()` passes on the GPU. Paddle warns that it was built with cuDNN 9.9 while the
+  machine has 9.7 (the wheel's own metadata pins `nvidia-cudnn-cu12==9.5.1.17`).
+- **Read in the installed code and measured:**
+  - Paddle reports `is_bfloat16_supported()` False and `is_float16_supported()` True on this GPU.
+  - PaddleX loads the model in bfloat16 if the GPU supports it, otherwise in float32; there is no
+    float16 path (`paddlex/inference/models/doc_vlm/predictor.py`).
+  - Stock path, float32: 3,657 MiB of weights for a 4,095 MiB card where Windows already holds 382 to
+    457 MiB. It cannot fit; not run.
+  - `experiments/e12_vl_on_gpu.py --dtype float16` sets the predictor's dtype before the model is built.
+    The model code keeps its vision encoder and projector in float32 (`_keep_in_fp32_modules`), so the
+    weights take 2,767 MiB. On the first page the process used 3,514 MiB of the card and 6,830 MiB of
+    shared memory: the driver spilled into system RAM (CUDA sysmem fallback). The process held
+    13,281 MB of private memory, the laptop had 0.7 GB of RAM left and swapped, and no page finished in
+    over six minutes. The run was stopped by hand; the memory figures were read from the Windows
+    counters `GPU Process Memory` during the run. The script now logs memory while it runs and stops
+    itself past 1,024 MiB of spill.
+- **Why so much memory, from the code** (`paddleocr_vl/_siglip.py`): attention takes the plain path
+  whenever its input is float32, and the vision encoder is always float32. Plain attention keeps a table
+  of every image patch against every other. A page region is resized to at most 1,003,520 pixels, that is
+  5,120 patches of 14 x 14 pixels, so one table is 16 heads x 5,120 x 5,120 x 4 bytes = 1.6 GiB, and a
+  step holds more than one.
+- **Decided.** PaddleOCR-VL through Paddle does not run on this GPU as installed. Ways left to test: fewer
+  patches (a lower `max_pixels`, at the cost of resolution), or llama.cpp with the GGUF files the
+  PaddleOCR team publishes for PaddleOCR-VL-1.8, released the same day.
+- **Not proved.** Reading quality in float16: no page finished.
+- **Side effect.** The tesseract-lines dev run was going on the CPU at the same time; its times for the
+  images read between 09:37 and 09:45 are inflated by the swapping, so Tesseract's speed is to be
+  measured with E11 on an idle machine, not taken from that run.
 
 ## E10, 2026-12-03: two regressions found by comparing dev runs image by image
 
