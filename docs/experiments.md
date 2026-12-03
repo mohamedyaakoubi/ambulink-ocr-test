@@ -28,6 +28,48 @@ was seen, and what was decided. Measured runs of the full pipeline also write a 
 
 ---
 
+## E03, 2026-12-03 04:15-04:21: first OCRia-nano-1 runs, and three extractor bugs they exposed
+
+- **Command.** `python -m eval.run --engine ocria --split all` on the 18-image check set (3 companies
+  per language, `python -m generator.build --companies 3`, seed 2026, commit `69ce72f`).
+- **First run (`runs/20261203-041725_ocria_all`): every image errored**, scored as all wrong.
+  The prediction's `error` field: `TesseractNotFoundError`. Cause: language detection uses Tesseract,
+  and only the Tesseract engine had told pytesseract where `tesseract.exe` is. Fixed in `15948a8`.
+- **Second run (`runs/20261203-041845_ocria_all`).** French good (matricule 8/9), Arabic near zero although
+  OCRia's raw lines were mostly right. Reading the raw OCR lines (kept in every prediction since
+  `47eda7f`) showed three extractor bugs, fixed in `b86ab1d` and `1b0bb40`:
+  1. a damaged long label ("التسمية الجتماعية") began with an exact short label, and the damaged word
+     became the company name;
+  2. on the modern design, the side-band address label was level with the matricule card, whose value
+     became the address;
+  3. "RD M/000/7319695" (one separator lost) did not parse.
+- **Third run (`runs/20261203-042103_ocria_all`)**, 18 images: company name 38.9%, matricule 66.7%,
+  address 33.3%, all three 22.2%; French matricule 100%, Arabic name 0%. 14 wrong fields were not
+  flagged for review (confident errors).
+- **Why Arabic names still fail.** OCRia garbles the legal-form abbreviations (`ش.ذ.م.م` -> `شڈم.م`,
+  `ش.خ.ا` -> `شخا`); scoring is exact after normalisation, so these count as wrong. Not hidden: the
+  character error rate is in `summary.json`.
+- **Not proved.** 18 images. Real numbers come from the full dev set and the held-out test set.
+
+## E02, 2026-12-03 04:05-04:13: Tesseract modes on the 18-image check set
+
+- **Command.** `python -m eval.run --engine <engine> --split all` for `tesseract-lines` (then stacked),
+  `tesseract-lines-each` (then the default per-line mode) and `tesseract-page`; dataset as E03.
+- **Runs.** `runs/20261203-040548_tesseract-lines_all` (stacked), `runs/20261203-040626_tesseract-lines-each_all`
+  (each line alone), `runs/20261203-041135_tesseract-page_all`.
+
+| Mode | name | matricule | address | all three | s / image |
+|---|---|---|---|---|---|
+| page (psm 11) | 27.8% | 61.1% | 22.2% | 16.7% | 2.7 |
+| each line alone (psm 7, ara + eng) | 38.9% | 83.3% | 38.9% | 33.3% | 17.1 |
+| all lines stacked in one image (psm 4) | 22.2% | 55.6% | 27.8% | 16.7% | 2.1 |
+
+- **Decided.** Each line alone is the Tesseract default; stacking is kept as an option
+  (`tesseract-lines-stacked`, commit `1a479c6`) but rejected: 8x faster, much less accurate (photos 0%).
+- **Seen.** Arabic company name and address 0% in every mode: OCR misses (dropped digits, lost
+  name lines), checked in the raw OCR lines.
+- **Not proved.** 18 images; one seed.
+
 ## E01, 2026-12-03 ~03:05: which Tesseract settings read an Arabic sheet?
 
 - **Question.** Tesseract read French sheets well but lost text on Arabic ones. Is it a setting?
