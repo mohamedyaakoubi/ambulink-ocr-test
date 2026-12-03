@@ -29,6 +29,29 @@ was seen, and what was decided. Measured runs of the full pipeline also write a 
 
 ---
 
+## E14, 2026-12-03 10:55-11:10: extractor fixes for PaddleOCR-VL output, measured by replay
+
+- **Question.** E13's error split put about half of VL-1.8's remaining Arabic errors, and 19 of its 24
+  French address errors, after a correct reading. Which extractor rules lose them, and can they be fixed
+  without breaking other engines?
+- **Tools.** `python -m eval.error_split` (`3cd827f`) sorts each wrong field into extractor, assembly or
+  reader error. `python -m eval.replay` (`c638386`) re-runs the extractor on the OCR lines a run saved
+  and lists every field that changed; with unchanged code it reproduces the recorded scores of all five
+  local dev runs exactly. Each fix below was measured on the five local dev runs (VL-1.8, PaddleOCR,
+  OCRia, both Tesseract modes) and kept only with 0 fields lost.
+- **Fixes and their effect** (VL-1.8 dev run, against its recorded scores; cumulative):
+
+  | Commit | Cause found in the saved lines | VL-1.8 sheets right | Other engines |
+  |---|---|---|---|
+  | `08b1f34` | VL gives table cells boxes as wide as their column, so the label `Forme juridique` reached over the next row's value and claimed the address | 63 -> 77 (addresses 76 -> 90) | unchanged |
+  | `3a4366a` | icons beside contact lines read as symbols at the start of a value (`☎ 99, Rue ...`, `⦿ 74 نهج ...`, `⓪`) | 77 -> 83 (addresses 90 -> 100) | Tesseract addresses: lines 44 -> 50, page 33 -> 43 |
+  | `710ecfd` | a name already ending with its legal form took the next line, a section title (`معطيات أساسية`) | 83 -> 86 (names 107 -> 112) | unchanged |
+  | `a1546d4` | the model wrote one name as a LaTeX formula (`$$ \text{...} $$`); fixed in the VL engine | not replayable: saved lines hold the formula | - |
+
+- **Left as they are:** reading errors (`Monasir`, `ش.خ.1` for `ش.خ.ا`, one-dot errors), and wrong
+  picks on single photos. A rule for one page would be tuning to the dev set.
+- **Not proved.** The fixes were found on the dev set; the held-out test set measures them.
+
 ## E13, 2026-12-03 09:55-10:55: PaddleOCR-VL-1.8 through llama.cpp runs on the 4 GB GPU
 
 - **Why.** PaddleOCR 3.8.0 and PaddleOCR-VL-1.8 came out on 2026-12-03 (PyPI; GitHub release v3.8.0;
