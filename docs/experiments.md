@@ -23,11 +23,30 @@ was seen, and what was decided. Measured runs of the full pipeline also write a 
 | Browser used to render sheets | Microsoft Edge 158.0.4370.45, through Playwright 1.65.2 |
 | OpenCV | opencv-contrib-python 4.10.0.84 |
 | Augraphy | 8.2.6 |
-| PaddlePaddle / PaddleOCR | 3.2.0 (CPU) / 3.7.0; from E12 on, paddlepaddle-gpu 3.2.2 (CUDA 12.6 build) |
+| PaddlePaddle / PaddleOCR | 3.2.0 (CPU) / 3.7.0; from E12 on, paddlepaddle-gpu 3.2.2 (CUDA 12.6 build); from E13 on, PaddleOCR 3.8.0 and PaddleX 3.8.0 |
+| llama.cpp (E13 on) | build b12939 (CUDA 12.4 Windows x64), serving the two PaddleOCR-VL-1.8 GGUF files |
 | LiteParse (OCRia-nano-1) | 2.21.5 |
 | GPU (E12 on) | NVIDIA GeForce GTX 1650 Max-Q, 4,095 MiB, Turing, compute capability 7.5, driver 610.78; CUDA 12.8 and cuDNN 9.7 from the NVIDIA toolkit |
 
 ---
+
+## E16, 2026-12-03 14:00-14:20: a word-joining bug, found while drawing the README figure
+
+- **Seen.** To draw where each field sits on the two requested sheets, field labels were looked up in
+  PaddleOCR's text lines (`samples/fiche_ar.paddleocr.json`). The Arabic name label was not found: PaddleOCR
+  returns it as two word boxes, `اسم` [1429, 382, 1480, 414] and `المؤسسة` [1317, 377, 1432, 418], and
+  `merge_words` did not join them.
+- **Cause, in the code.** `merge_words` met the boxes in top-to-bottom order and measured the gap in one
+  direction only. `المؤسسة` sits 5 px higher, so it came first, and the gap was measured the wrong way.
+  This is also why PaddleOCR's own result on that sheet took the wrong line for the name (`ش ش وذ`).
+- **Changed** (`9c9ab51`): the gap and the word order come from the positions. A first version also glued
+  an icon or logo read as one or two letters to a value (`O 28, Rue Mongi Slim`, `SM Société ...`): replay
+  showed 3 dev and 2 real-photo fields lost. So an out-of-order pair now joins only when both words have
+  3 or more characters.
+- **Measured by replay** (`python -m eval.replay`) on every dev, test and real-photo run: PaddleOCR dev +2
+  Arabic fields (ar_003_clean address, ar_009_clean name; sheets right 53 -> 55), 0 lost anywhere; no
+  change on the test runs, which have no such pair.
+- **Not proved.** The pattern is rare in this data; real scans may have more of it.
 
 ## E15, 2026-12-03 11:10-13:22: held-out test set and real photos
 
@@ -59,7 +78,10 @@ was seen, and what was decided. Measured runs of the full pipeline also write a 
   - The Windows page file grew from 16.1 GB to 29.6 GB over the day's memory peaks (its peak use 22.5 GB);
     a system-managed page file returns to its starting size after a restart.
 - **Times are not clean timings:** runs overlapped on the CPU (OCR on the GPU, Tesseract on the CPU).
-  In line mode ar_031_scan alone took over 20 minutes. Clean timings come from E11 and E13.
+  In line mode ar_031_scan alone took over 20 minutes. Two runs had the machine to themselves:
+  PaddleOCR-VL-1.8 (10:28 to 10:46 UTC), median 15.6 s per French page and 5.7 s per Arabic page; the
+  routed run (10:11 to 10:28 UTC), PaddleOCR on the GPU 2.3 s per French page, and VL-1.8 18.0 s per Arabic
+  page while PaddleOCR's models shared the card. CPU timings are in E11.
 - **Gemini usage:** 96 requests, 141,440 input and 10,104 output tokens, no failed request, no answer cut
   off.
 
@@ -181,6 +203,22 @@ was seen, and what was decided. Measured runs of the full pipeline also write a 
   images read between 09:37 and 09:45 are inflated by the swapping, so Tesseract's speed is to be
   measured with E11 on an idle machine, not taken from that run.
 
+## E11, 2026-12-03 08:42: where the time goes on the CPU, step by step
+
+- **Question.** Is a page slow because of the OCR model, or because of the steps around it?
+- **Script.** `experiments/e11_stage_timing.py --engine paddle` and `--engine ocria` (`e1aada5`), on six dev
+  images (one clean, one scan, one photo per language), CPU idle; the model load is timed apart.
+- **Seen** (median seconds per page):
+
+  | Engine | Language check | Page clean-up | OCR | Extraction | Total | First call (load + one page) |
+  |---|---|---|---|---|---|---|
+  | PaddleOCR 3.7, CPU | 1.10 | 0.01 | 11.37 | 0.05 | 12.83 | French 24.0, Arabic 11.3 |
+  | OCRia-nano-1, CPU | 1.20 | 0.01 | 1.30 | 0.03 | 2.66 | French 1.8, Arabic 0.9 |
+
+- **Read.** OCR is most of PaddleOCR's time; for OCRia the language check (Tesseract's script detection) is
+  almost half. Page clean-up and extraction are negligible. The GPU timings are in E13 and E15.
+- **Not proved.** Six images; one machine.
+
 ## E10, 2026-12-03: two regressions found by comparing dev runs image by image
 
 - **Runs compared.** `runs/20261203-052414_ocria_dev` and `runs/20261203-053617_paddle_dev` (before the
@@ -217,6 +255,8 @@ was seen, and what was decided. Measured runs of the full pipeline also write a 
 - **Decided.** E07's exact Arabic reading was one sheet and does not hold in general. On this CPU,
   PaddleOCR-VL gains about one field in 18 over PaddleOCR for 20 times the compute: not the main engine
   here. It stays as an engine and is measured on part of the held-out set, labelled as such.
+  Update, 2026-12-03: not done for 1.6; PaddleOCR-VL-1.8 replaced it (E12, E13) and was measured on the
+  whole held-out set (E15).
 - **Not proved.** Six images.
 
 ## E08, 2026-12-03 06:45-06:55: PaddleOCR-VL on field crops (a cascade) does not work well
