@@ -16,3 +16,8 @@ models/
 # generated data is rebuilt by `python -m generator.build`; only the small committed set is kept
 data/raw/
 runs/
+experiments/out_*
+augraphy_cache/
+# the measured dataset is committed once, when final; until then it is rebuilt
+data/
+samples/
