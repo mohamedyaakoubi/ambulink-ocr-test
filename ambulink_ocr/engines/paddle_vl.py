@@ -63,6 +63,14 @@ class _TableParser(HTMLParser):
             self._cell.append(data)
 
 
+_LATEX_TEXT = re.compile(r"\$*\s*\\text\{(.*?)\}\s*\$*")
+
+
+def _plain(text: str) -> str:
+    r"""The model sometimes writes plain text as a formula, "$$ \text{مؤسسة النور ...} $$" (E13)."""
+    return _LATEX_TEXT.sub(lambda m: m.group(1), text).strip()
+
+
 def blocks_to_lines(blocks) -> list[Line]:
     lines: list[Line] = []
     for b in blocks:
@@ -86,7 +94,7 @@ def blocks_to_lines(blocks) -> list[Line]:
                         top = y0 + r * row_h + k * ph
                         # The middle 80% of the column: real cells are apart, and boxes touching each other
                         # would be glued into one line by the extractor's word joining.
-                        lines.append(Line(html.unescape(part), CONF,
+                        lines.append(Line(_plain(html.unescape(part)), CONF,
                                           (cx + cw // 10, top, cx + cw - cw // 10, top + ph - 2)))
                     cx += cw
         else:
@@ -95,7 +103,7 @@ def blocks_to_lines(blocks) -> list[Line]:
                 continue
             ph = max(1, (y1 - y0) // len(parts))
             for k, part in enumerate(parts):
-                lines.append(Line(part, CONF, (x0, y0 + k * ph, x1, y0 + (k + 1) * ph - 1)))
+                lines.append(Line(_plain(part), CONF, (x0, y0 + k * ph, x1, y0 + (k + 1) * ph - 1)))
     lines.sort(key=lambda l: (l.y0, l.x0))
     return lines
 

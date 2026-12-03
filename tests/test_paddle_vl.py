@@ -31,3 +31,9 @@ def test_engine_names_pin_their_model_version(monkeypatch):
     assert get_engine("paddle-vl-1.8").version == "v1.8"
     monkeypatch.setenv("AMBULINK_VL_SERVER", "http://127.0.0.1:9999/v1")
     assert server_url() == "http://127.0.0.1:9999/v1"
+
+
+def test_text_written_as_a_formula_is_unwrapped():
+    blocks = [B(label="text", bbox=[100, 100, 900, 140], content=r"$$ \text{مؤسسة النور للمساعدة الطبية ش.ش.و.ذ.م.م} $$")]
+    assert "\\" in blocks[0].content  # a real backslash, not a tab
+    assert blocks_to_lines(blocks)[0].text == "مؤسسة النور للمساعدة الطبية ش.ش.و.ذ.م.م"
