@@ -277,16 +277,23 @@ def merge_words(lines: list[Line], rtl: bool) -> list[Line]:
     """Join boxes that are words of one line: same row and a gap under 0.6 x the text height.
     Some engines (PaddleOCR on Arabic) return "الشكل" and "القانوني" as two boxes; a label split like that
     would not be found. Table cells and dotted leaders leave wider gaps, so a label is not glued to
-    its value."""
+    its value. The gap and the word order come from the positions, not from which box came first: a word
+    a few pixels higher than its neighbour comes first in top-to-bottom order. Such an out-of-order pair is
+    joined only when both are words of 3 or more characters, so an icon or logo read as one or two letters
+    ("O", "SM") is not glued to the value beside it (E16)."""
     order = sorted(lines, key=lambda l: (l.y0, -l.x1 if rtl else l.x0))
     merged: list[Line] = []
     for l in order:
         for i, m in enumerate(merged):
-            gap = (m.x0 - l.x1) if rtl else (l.x0 - m.x1)
+            in_order = (m.x1 >= l.x1) if rtl else (m.x0 <= l.x0)
+            first, second = (m, l) if in_order else (l, m)
+            if not in_order and min(len(m.text.strip()), len(l.text.strip())) < 3:
+                continue
+            gap = (first.x0 - second.x1) if rtl else (second.x0 - first.x1)
             if _v_overlap(l, m) >= 0.6 and -0.3 * l.height <= gap <= 0.6 * min(l.height, m.height):
-                merged[i] = Line(f"{m.text} {l.text}", min(m.conf, l.conf),
+                merged[i] = Line(f"{first.text} {second.text}", min(m.conf, l.conf),
                                  (min(m.x0, l.x0), min(m.y0, l.y0), max(m.x1, l.x1), max(m.y1, l.y1)),
-                                 f"{m.alt} {l.alt}".strip())
+                                 f"{first.alt} {second.alt}".strip())
                 break
         else:
             merged.append(l)

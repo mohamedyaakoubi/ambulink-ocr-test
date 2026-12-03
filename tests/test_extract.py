@@ -179,3 +179,13 @@ def test_name_ending_with_its_legal_form_does_not_take_the_next_line():
         L("معطيات أساسية", 700, 380, 1100, 412),
     ], "paddle-vl-1.8", "ar")
     assert extract(page)["company_name"].value == "مؤسسة الشفاء للمساعدة الطبية ش.خ.ا"
+
+
+def test_word_boxes_join_in_reading_order_when_one_word_sits_higher():
+    # PaddleOCR on samples/fiche_ar.png: the left word of the label is 5 px higher than the right one,
+    # so it came first in top-to-bottom order and the two words were never joined.
+    from ambulink_ocr.extract import merge_words
+    ar = merge_words([L("المؤسسة", 1317, 377, 1432, 418), L("اسم", 1429, 382, 1480, 414)], rtl=True)
+    assert [l.text for l in ar] == ["اسم المؤسسة"]
+    fr = merge_words([L("sociale", 205, 300, 300, 330), L("Raison", 100, 305, 200, 330)], rtl=False)
+    assert [l.text for l in fr] == ["Raison sociale"]
