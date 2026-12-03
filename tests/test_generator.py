@@ -1,0 +1,39 @@
+import random
+
+import numpy as np
+
+from ambulink_ocr.matricule import canonical_or_none
+from generator.degrade import CONDITIONS, degrade, encode_jpeg
+from generator.fake_data import make_record
+from generator.layouts import LAYOUTS, render_html
+
+
+def test_records_are_consistent():
+    rng = random.Random(7)
+    for lang in ("fr", "ar") * 50:
+        rec = make_record(rng, lang)
+        # The matricule as printed must parse back to the canonical answer.
+        assert canonical_or_none(rec.matricule_shown) == rec.matricule
+        assert rec.address_line1 in rec.address and rec.address_line2 in rec.address
+        assert rec.truth()["company_name"] == rec.name
+
+
+def test_every_layout_shows_the_three_answers():
+    rng = random.Random(3)
+    for lang in ("fr", "ar"):
+        for layout in LAYOUTS:
+            rec = make_record(rng, lang)
+            html, meta = render_html(rec, rng, layout=layout)
+            assert meta["layout"] == layout
+            assert rec.name in html
+            assert rec.address_line1 in html
+            assert rec.matricule_shown in html
+            assert ('dir="rtl"' in html) == (lang == "ar")
+
+
+def test_degradation_is_reproducible():
+    img = np.full((300, 200, 3), 255, np.uint8)
+    for cond in CONDITIONS:
+        a = encode_jpeg(degrade(img, cond, np.random.default_rng(1)), cond)
+        b = encode_jpeg(degrade(img, cond, np.random.default_rng(1)), cond)
+        assert a == b
