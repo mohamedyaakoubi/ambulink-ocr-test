@@ -12,10 +12,13 @@ Sources (read 2026-12-03): the DGI file specification on jibaya.tn, and
 https://lookuptax.com/docs/tax-identification-number/tunisia-tax-id-guide .
 The formula of the key letter is not public, so only the format can be checked.
 
-OCR output is messy in two known ways, both handled here:
+What reaches the parser is messy in two known ways, both handled here:
 - separators vary or disappear: ``1234567 K A M 000``, ``1234567K/A/M/000``, ``1234567KAM000``;
-- inside right-to-left Arabic text the parts move: Tesseract gave ``K/A/M/000/1234567`` on our first
-  test, and a full reversal ``000/M/A/K/1234567`` is also possible.
+- inside an Arabic (right-to-left) line the parts move. This happens on the page itself, before any
+  OCR: the Unicode bidirectional algorithm, used by browsers and word processors, displays
+  ``1234567/K/A/M/000`` typed in an Arabic line as ``K/A/M/000/1234567`` (the leading digits take
+  the right-to-left direction of the line). OCR then reads the moved order faithfully. An engine
+  that reorders its output may also give a full reversal, ``000/M/A/K/1234567``.
 
 The rule that untangles the order: the three letters always sit next to the 3-digit branch number.
 If the letters come before the branch, their order is right; if they come after it, the line was
