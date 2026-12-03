@@ -168,3 +168,23 @@ def detect_script(image) -> str | None:
             script = row.split(":", 1)[1].strip()
             return "ar" if script == "Arabic" else "fr" if script == "Latin" else None
     return None
+
+
+def script_by_letters(image) -> str | None:
+    """Fallback when script detection gives no answer (often on photos): read a reduced copy once with
+    Arabic and French models together and count letters. 'ar' if at least 30% of the letters are Arabic."""
+    import cv2
+    configure_tesseract()
+    os.environ["TESSDATA_PREFIX"] = str(ROOT / "models" / "tessdata_std")
+    h, w = image.shape[:2]
+    scale = min(1.0, 1600 / max(h, w))
+    small = cv2.resize(image, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA) if scale < 1 else image
+    try:
+        text = pytesseract.image_to_string(small, lang="ara+fra", config="--psm 11")
+    except pytesseract.TesseractError:
+        return None
+    arabic = sum("؀" <= c <= "ۿ" for c in text)
+    latin = sum(c.isalpha() and c.isascii() for c in text)
+    if arabic + latin < 20:
+        return None
+    return "ar" if arabic / (arabic + latin) >= 0.3 else "fr"
