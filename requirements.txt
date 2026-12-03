@@ -1,13 +1,20 @@
-# Exact versions used for every reported number (Python 3.11). Install:
+# Exact versions (Python 3.11). Each run in runs/ records the versions it used in its manifest:
+# runs before 2026-12-03 10:00 used paddleocr 3.7.0 and paddlex 3.7.2 on CPU paddlepaddle 3.2.0.
+# Install:
 #   pip install -r requirements.txt
-#   pip install paddlepaddle==3.2.0 -i https://www.paddlepaddle.org.cn/packages/stable/cpu/
+#   PaddlePaddle, one of:
+#     CPU: pip install paddlepaddle==3.2.0 -i https://www.paddlepaddle.org.cn/packages/stable/cpu/
+#     NVIDIA GPU: pip install paddlepaddle-gpu==3.2.2 -i https://www.paddlepaddle.org.cn/packages/stable/cu126/
+#       (with --no-deps it uses an installed CUDA 12.x toolkit on PATH instead of NVIDIA's pip packages)
 #   pip uninstall -y opencv-python opencv-python-headless   # augraphy pulls one; keep only opencv-contrib
 #   pip install --force-reinstall --no-deps opencv-contrib-python==4.10.0.84
 # Tesseract 5.5 itself is a separate program (Windows: UB Mannheim build; Debian trixie: apt).
+# Engine paddle-vl-1.8 also needs llama-server from llama.cpp (build b12939 used) started with the two
+# official GGUF files from huggingface.co/PaddlePaddle/PaddleOCR-VL-1.8-GGUF; see docs/experiments.md E13.
 
 # core
 numpy==2.3.5
-opencv-contrib-python==4.10.0.84   # the version PaddleOCR 3.7 requires; one OpenCV package only
+opencv-contrib-python==4.10.0.84   # the version PaddleX 3.8 requires; one OpenCV package only
 pillow==13.0.0
 pytesseract==0.3.13
 python-dotenv==1.2.4
@@ -18,8 +25,11 @@ playwright==1.65.3
 augraphy==8.2.6
 
 # engines
-paddleocr==3.7.0
-paddlex==3.7.2
+paddleocr==3.8.0
+paddlex[ocr,genai-client]==3.8.0
+sentencepiece==0.2.0               # 0.2.3 needs protobuf 7; PaddlePaddle 3.2 pins protobuf 6 (E07)
+python-docx==1.2.0                 # new in paddlex[ocr] 3.8
+openai==3.63.0                     # client paddlex uses to reach llama-server
 liteparse==2.21.5
 google-genai==3.7.0
 
