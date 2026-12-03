@@ -29,6 +29,40 @@ was seen, and what was decided. Measured runs of the full pipeline also write a 
 
 ---
 
+## E15, 2026-12-03 11:10-13:22: held-out test set and real photos
+
+- **Runs** (96 test sheets never used while building; 68 real photos), all with the extractor of E14:
+  routed `runs/20261203-111056_routed_test`, PaddleOCR-VL-1.8 `runs/20261203-112821_paddle-vl-1.8_test`,
+  PaddleOCR `runs/20261203-122746_paddle_test` (CPU), OCRia `runs/20261203-114904_ocria_test`,
+  Tesseract `runs/20261203-115726_tesseract-lines_test` and `runs/20261203-115227_tesseract-page_test`,
+  Gemini `runs/20261203-131403_gemini_test`; real photos `runs/20261203-115932_paddle-vl-1.8_all`,
+  `runs/20261203-125955_routed_all`, `runs/20261203-122504_paddle_all` (GPU), `runs/20261203-131149_ocria_all`.
+- **Sheets with all three fields right, test set:** PaddleOCR-VL-1.8 58/96 (French 41/48, Arabic
+  17/48); routed 55/96; PaddleOCR 40/96 (Arabic 3/48); OCRia 26/96; Tesseract lines 23/96, page 17/96;
+  Gemini (reference) 96/96. Per field with PaddleOCR-VL-1.8: matricule 94/96, name 81/96, address 63/96.
+  Its dev result with the same extractor was 86/144 (60%); test 58/96 (60%).
+- **Real photos:** PaddleOCR-VL-1.8 13/68 (French 12/26, Arabic 1/42; Arabic names 17/42), routed 7/68,
+  PaddleOCR 5/68, OCRia 0/68.
+- **Error split on the test set** (`python -m eval.error_split`), PaddleOCR-VL-1.8: Arabic names 36 right,
+  8 extraction-side, 4 reading; Arabic addresses 21 right, 11 extraction-side, 16 reading. PaddleOCR:
+  Arabic names 39 and addresses 43 reading errors of 48.
+- **GPU memory events, read by the spill guard** (stops a run past 1,100 MiB of shared memory):
+  - routed: the card peaked at 3,868 MiB with PaddleOCR's French models, the layout model and
+    llama-server, no spill;
+  - PaddleOCR alone on the test set, GPU: stopped twice, once beside llama-server (1,823 MiB spilled when
+    its Arabic models loaded) and once alone (3,798 MiB on the card plus 1,245 MiB spilled after 21 French
+    pages): Paddle keeps the memory it takes for large pages. Its test run was made on the CPU instead;
+    its real-photo run (smaller images) finished on the GPU at 2,456 MiB;
+  - after the overflow at 11:49, Windows had moved idle llama-server's model to system RAM (387 MiB left
+    on the card); one request brought it back (2,227 MiB) at normal speed. The VL test run had ended at
+    11:46.
+  - The Windows page file grew from 16.1 GB to 29.6 GB over the day's memory peaks (its peak use 22.5 GB);
+    a system-managed page file returns to its starting size after a restart.
+- **Times are not clean timings:** runs overlapped on the CPU (OCR on the GPU, Tesseract on the CPU).
+  In line mode ar_031_scan alone took over 20 minutes. Clean timings come from E11 and E13.
+- **Gemini usage:** 96 requests, 141,440 input and 10,104 output tokens, no failed request, no answer cut
+  off.
+
 ## E14, 2026-12-03 10:55-11:10: extractor fixes for PaddleOCR-VL output, measured by replay
 
 - **Question.** E13's error split put about half of VL-1.8's remaining Arabic errors, and 19 of its 24
