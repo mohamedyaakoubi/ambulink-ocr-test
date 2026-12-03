@@ -77,7 +77,7 @@ def _manifest(args, labels_path: Path, rows: list[dict]) -> dict:
     models = {p.relative_to(ROOT).as_posix(): _sha256(p) for p in sorted((ROOT / "models").rglob("*")) if p.is_file()}
     return {
         "command": " ".join([Path(sys.executable).name, "-m", "eval.run", *sys.argv[1:]]),
-        "engine": args.engine, "split": args.split, "limit": args.limit,
+        "engine": args.engine, "split": args.split, "limit": args.limit, "where": args.where,
         "git_commit": _git("rev-parse", "HEAD"),
         "git_uncommitted_changes": bool(_git("status", "--porcelain")),
         "versions": _versions(),
@@ -95,12 +95,17 @@ def main() -> None:
     ap.add_argument("--split", choices=["dev", "test", "all"], default="dev")
     ap.add_argument("--limit", type=int, help="first N images only (quick checks; not for reported numbers)")
     ap.add_argument("--labels", default="data/labels.jsonl")
+    ap.add_argument("--where", action="append", default=[], metavar="KEY=VALUE",
+                    help="keep images whose label or meta KEY equals VALUE, e.g. layout=modern (quick checks)")
     args = ap.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
 
     labels_path = ROOT / args.labels
     rows = [json.loads(l) for l in open(labels_path, encoding="utf-8")]
     rows = [r for r in rows if args.split == "all" or r["split"] == args.split]
+    for cond in args.where:
+        key, value = cond.split("=", 1)
+        rows = [r for r in rows if str(r.get(key, r["meta"].get(key))) == value]
     if args.limit:
         rows = rows[:args.limit]
     engine = get_engine(args.engine)
@@ -108,7 +113,8 @@ def main() -> None:
     if not ok:
         sys.exit(f"engine {args.engine} unavailable: {info}")
 
-    run_id = datetime.now().strftime("%Y%m%d-%H%M%S") + f"_{args.engine}_{args.split}" + (f"_n{args.limit}" if args.limit else "")
+    run_id = (datetime.now().strftime("%Y%m%d-%H%M%S") + f"_{args.engine}_{args.split}"
+              + "".join(f"_{c.replace('=', '-')}" for c in args.where) + (f"_n{args.limit}" if args.limit else ""))
     out = ROOT / "runs" / run_id
     out.mkdir(parents=True)
     manifest = _manifest(args, labels_path, rows)
