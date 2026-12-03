@@ -14,7 +14,9 @@ from pathlib import Path
 
 ENGINE_NOTE = {
     "gemini": "cloud reference, not proposed",
-    "paddle-vl": "local VLM, CPU",
+    "paddle-vl": "PaddleOCR-VL 1.6, local, CPU",
+    "paddle-vl-1.8": "PaddleOCR-VL-1.8, local GPU through llama.cpp",
+    "routed": "PaddleOCR for French, PaddleOCR-VL-1.8 for Arabic",
 }
 
 
