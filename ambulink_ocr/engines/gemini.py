@@ -39,7 +39,11 @@ Rules:
 - The address is the full head-office address, all its lines joined with a comma.
 - If a value is not on the sheet or cannot be read, return null for it.
 - For each field, set "<field>_unsure" to true if any character was hard to read.
+- Write accented and Arabic letters as themselves, never as backslash-u escapes.
 """
+# The last rule and MAX_OUTPUT_TOKENS come from experiment E06: in strict JSON mode the model wrote the
+# "é" of "Santé" as an escape and then repeated "0" without end, until the server's deadline (504).
+MAX_OUTPUT_TOKENS = 1024
 
 SCHEMA = {
     "type": "object",
@@ -100,6 +104,7 @@ class GeminiEngine:
             raise RuntimeError("JPEG encoding failed")
         config = types.GenerateContentConfig(
             temperature=0, seed=2026, response_mime_type="application/json", response_json_schema=SCHEMA,
+            max_output_tokens=MAX_OUTPUT_TOKENS,
             thinking_config=types.ThinkingConfig(thinking_level=types.ThinkingLevel.LOW),
             media_resolution=types.MediaResolution.MEDIA_RESOLUTION_HIGH,
         )
@@ -125,6 +130,12 @@ class GeminiEngine:
         if meta:
             self.usage["input_tokens"] += meta.prompt_token_count or 0
             self.usage["output_tokens"] += (meta.candidates_token_count or 0) + (getattr(meta, "thoughts_token_count", 0) or 0)
+        finish = str(resp.candidates[0].finish_reason) if resp.candidates else "none"
+        if "MAX_TOKENS" in finish:
+            # A runaway answer cut off by the cap is a failure, never a value: every field goes to review.
+            self.usage["failed_attempts"].append({"attempt": 0, "status": None, "error": "MaxTokens",
+                                                  "message": (resp.text or "")[:120], "wait_s": 0})
+            return {f: Field(None, 0.0, True, "model-cut-off") for f in ("company_name", "matricule_fiscal", "address")}
         data = json.loads(resp.text)
         out = {}
         for f in ("company_name", "matricule_fiscal", "address"):
