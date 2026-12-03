@@ -28,6 +28,24 @@ was seen, and what was decided. Measured runs of the full pipeline also write a 
 
 ---
 
+## E10, 2026-12-03: two regressions found by comparing dev runs image by image
+
+- **Runs compared.** `runs/20261203-052414_ocria_dev` and `runs/20261203-053617_paddle_dev` (before the
+  inversion, page-shape and wrapped-name fixes) against `runs/20261203-072843_ocria_dev` and
+  `runs/20261203-073349_paddle_dev` (after them, plus the desk fix `9626aaa`).
+- **Regression 1: inversion silently off for clean renders and scans.** OCRia's modern-design address
+  went back to 10%. The desk fix treated every image without a found page as a photo with a desk, but a
+  clean render or a scan is itself the page: its side band touches the image border and was no longer
+  inverted. Fixed in `d426b5d` (the desk rule needs most of the image border to be dark); check on five
+  images: clean and scanned bands inverted (31% and 30% of the page), photos' desks not inverted.
+- **Regression 2: one photo no longer flattened.** On the letterhead design, names dropped from 63% to
+  59% (OCRia) and 67% to 63% (PaddleOCR): all from `fr_021_photo`, where every value shifted one row
+  down. The A4 check (A4 +-12%) rejected it: the camera angle squeezed the page to 1.242. Over all 48
+  dev photos, the white-column crops that must be rejected measured 1.825 or more, so the range became
+  1.16 to 1.70 (`b45a1ea`).
+- **Method kept.** After each change, compare the fields that were right before and wrong after, per
+  image, not only the totals: both regressions were hidden inside small changes of the totals.
+
 ## E09, 2026-12-03: PaddleOCR-VL on six dev images, against the other engines
 
 - **Run.** `runs/20261203-064753_paddle-vl_dev` (`--labels data/labels_vlcheck.jsonl`: fr_003_clean,
