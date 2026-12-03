@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import html
 import random
+import re
 
 from .fake_data import Record
 
@@ -57,26 +58,39 @@ def _esc(s: str) -> str:
     return html.escape(s, quote=False)
 
 
+_NUMBER_GROUP = re.compile(r"[+]?\d[\d ./]*\d|\d")
+
+
+def _value(s: str, lang: str) -> str:
+    """Escape a value. On Arabic sheets each number group is isolated as left-to-right text, so
+    "10 000" does not display as "000 10" (the bidirectional rule flips space-separated digit groups)."""
+    s = _esc(s)
+    if lang != "ar":
+        return s
+    return _NUMBER_GROUP.sub(lambda m: f'<bdi dir="ltr">{m.group(0)}</bdi>', s)
+
+
 def _fields(rec: Record, rng: random.Random, ltr_matricule: bool) -> tuple[list[tuple[str, str]], str]:
     lab = {k: rng.choice(v) for k, v in LABELS[rec.lang].items() if isinstance(v, list)}
+    v = lambda s: _value(s, rec.lang)  # noqa: E731
     if rec.lang == "ar" and ltr_matricule:
         mat = f'<bdi dir="ltr">{_esc(rec.matricule_shown)}</bdi>'
     else:
-        mat = _esc(rec.matricule_shown)
-    addr = f"{_esc(rec.address_line1)}<br>{_esc(rec.address_line2)}"
+        mat = _esc(rec.matricule_shown)  # Arabic: displays in moved order, as typed in a word processor
+    addr = f"{v(rec.address_line1)}<br>{v(rec.address_line2)}"
     phone = f'<bdi dir="ltr">{_esc(rec.phone)}</bdi>'
     targets = [(lab["matricule"], mat), (lab["address"], addr)]
     others = [
-        (lab["form"], _esc(rec.name.split()[-1])),
-        (lab["activity"], _esc(rec.activity)),
-        (lab["rne"], _esc(rec.rne)),
-        (lab["capital"], _esc(rec.capital)),
-        (lab["created"], _esc(rec.created)),
+        (lab["form"], v(rec.name.split()[-1])),
+        (lab["activity"], v(rec.activity)),
+        (lab["rne"], f'<bdi dir="ltr">{_esc(rec.rne)}</bdi>'),
+        (lab["capital"], v(rec.capital)),
+        (lab["created"], v(rec.created)),
         (lab["phone"], phone),
     ]
     rest = targets + others
     rng.shuffle(rest)
-    return [(lab["name"], _esc(rec.name))] + rest, lab["title"]
+    return [(lab["name"], v(rec.name))] + rest, lab["title"]
 
 
 def render_html(rec: Record, rng: random.Random, layout: str | None = None) -> tuple[str, dict]:
@@ -87,7 +101,7 @@ def render_html(rec: Record, rng: random.Random, layout: str | None = None) -> t
     ltr_matricule = rng.random() < 0.5
     fields, title = _fields(rec, rng, ltr_matricule)
     rtl = rec.lang == "ar"
-    body = {"table": _table, "lines": _lines, "card": _card}[layout](fields, accent)
+    body = {"table": _table, "lines": _lines, "card": _card}[layout](fields, accent, rec.lang)
     page = f"""<!DOCTYPE html>
 <html lang="{rec.lang}" dir="{'rtl' if rtl else 'ltr'}"><head><meta charset="utf-8"><style>
   body {{ margin:0; background:#fff; }}
@@ -112,16 +126,17 @@ def render_html(rec: Record, rng: random.Random, layout: str | None = None) -> t
     return page, {"layout": layout, "font": font, "font_px": size, "matricule_ltr_isolated": ltr_matricule if rtl else None}
 
 
-def _table(fields, accent) -> str:
+def _table(fields, accent, lang) -> str:
     rows = "\n".join(f'<tr><td class="k">{k}</td><td>{v}</td></tr>' for k, v in fields)
     return f"<table>{rows}</table>"
 
 
-def _lines(fields, accent) -> str:
-    return "\n".join(f'<p class="line"><b>{k} :</b> {v.replace("<br>", ", ")}</p>' for k, v in fields)
+def _lines(fields, accent, lang) -> str:
+    comma = "، " if lang == "ar" else ", "
+    return "\n".join(f'<p class="line"><b>{k} :</b> {v.replace("<br>", comma)}</p>' for k, v in fields)
 
 
-def _card(fields, accent) -> str:
+def _card(fields, accent, lang) -> str:
     cells = []
     for i, (k, v) in enumerate(fields):
         wide = " wide" if i == 0 or "<br>" in v else ""
