@@ -78,6 +78,17 @@ def build_dataset(render, companies: int, seed: int) -> int:
     return count
 
 
+def _git_commit() -> str:
+    import subprocess
+    try:
+        sha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True,
+                             check=True).stdout.strip()
+        dirty = subprocess.run(["git", "status", "--porcelain"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+        return sha + (" (with uncommitted changes)" if dirty else "")
+    except Exception:
+        return "unknown"
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--companies", type=int, default=60, help="companies per language")
@@ -87,6 +98,11 @@ def main() -> None:
     with renderer() as render:
         build_samples(render, args.seed)
         n = build_dataset(render, args.companies, args.seed)
+        browser = render.browser_version
+    info = {"seed": args.seed, "companies_per_language": args.companies, "images": n,
+            "dev_share": 0.6, "git_commit": _git_commit(), "browser": browser,
+            "command": f"python -m generator.build --companies {args.companies} --seed {args.seed}"}
+    (ROOT / "data" / "build_info.json").write_text(json.dumps(info, indent=2), encoding="utf-8")
     print(f"samples: samples/fiche_fr.png, samples/fiche_ar.png; dataset: {n} images in data/")
 
 

@@ -28,6 +28,7 @@ def renderer(scale: float = 2.0):
             page.evaluate("document.fonts.ready")
             return page.locator("#sheet").screenshot(type="png")
 
+        render.browser_version = f"{channel} {browser.version}"
         try:
             yield render
         finally:
