@@ -1,0 +1,122 @@
+"""Tesseract 5 through pytesseract, in two modes.
+
+- "page": Tesseract finds the text itself (page segmentation mode 11, sparse text). Baseline.
+- "lines": our own line finder (ambulink_ocr.preprocess) cuts the page into lines with the table borders
+  removed, and Tesseract reads each line alone (mode 7, one line).
+
+Why "lines" exists, from our first tests on Arabic sheets:
+- `ara` alone has no Latin letters, so it destroys the matricule (1234567/K/A/M/000 -> 4///1/1/000/1234567);
+- `ara+eng` keeps the letters but turns Arabic words into English nonsense ("الصحية" -> "ays al");
+- in page mode Tesseract missed whole lines (the company name) and dropped leading digits ("166" -> "6").
+So on Arabic pages each line is read twice: with `ara` (kept as the text) and with `eng` (kept as `alt`,
+which the matricule reader also tries). French pages use `fra`.
+"""
+
+from __future__ import annotations
+
+import os
+import time
+from pathlib import Path
+
+import pytesseract
+
+from .. import preprocess
+from .base import Line, OcrPage
+
+ROOT = Path(__file__).resolve().parents[2]
+PAGE_LANGS = {"fr": "fra", "ar": "ara+eng"}
+
+
+class TesseractEngine:
+    def __init__(self, models: str = "std", mode: str = "lines"):
+        self.models = models
+        self.mode = mode
+        self.name = f"tesseract-{mode}" + ("" if models == "std" else f"-{models}")
+        cmd = os.environ.get("TESSERACT_CMD")
+        if cmd:
+            pytesseract.pytesseract.tesseract_cmd = cmd
+        elif os.name == "nt" and Path(r"C:\Program Files\Tesseract-OCR\tesseract.exe").exists():
+            pytesseract.pytesseract.tesseract_cmd = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
+        self.tessdata = ROOT / "models" / f"tessdata_{models}"
+
+    def available(self) -> tuple[bool, str]:
+        try:
+            version = str(pytesseract.get_tesseract_version())
+        except Exception as e:  # binary missing
+            return False, f"tesseract not found: {e}"
+        needed = {"fra", "ara", "eng"}
+        have = {p.stem for p in self.tessdata.glob("*.traineddata")}
+        if not needed <= have:
+            return False, f"missing models in {self.tessdata}: {sorted(needed - have)} (run scripts/get_models.py)"
+        return True, f"tesseract {version}, {self.models} models"
+
+    def _run(self, image, lang: str, psm: int) -> dict:
+        # An environment variable, not --tessdata-dir: pytesseract splits the option on the space in
+        # a path such as "PFE Tests" and Tesseract then finds no model.
+        os.environ["TESSDATA_PREFIX"] = str(self.tessdata)
+        return pytesseract.image_to_data(image, lang=lang, config=f"--psm {psm}",
+                                         output_type=pytesseract.Output.DICT)
+
+    def read(self, image, lang: str) -> OcrPage:
+        t0 = time.perf_counter()
+        if self.mode == "page":
+            lines = _group_words(self._run(image, PAGE_LANGS[lang], 11))
+        else:
+            lines = self._read_lines(image, lang)
+        return OcrPage(lines, self.name, lang, time.perf_counter() - t0)
+
+    def _read_lines(self, image, lang: str) -> list[Line]:
+        boxes, clean = preprocess.find_lines(image)
+        h, w = clean.shape
+        out = []
+        for (x0, y0, x1, y1) in boxes:
+            pad_y, pad_x = max(4, (y1 - y0) // 4), max(6, (y1 - y0) // 2)
+            crop = clean[max(0, y0 - pad_y):min(h, y1 + pad_y), max(0, x0 - pad_x):min(w, x1 + pad_x)]
+            main = _join(self._run(crop, "fra" if lang == "fr" else "ara", 7))
+            if not main[0]:
+                continue
+            alt = _join(self._run(crop, "eng", 7))[0] if lang == "ar" else ""
+            out.append(Line(main[0], main[1], (x0, y0, x1, y1), alt))
+        return out
+
+
+def _join(d: dict) -> tuple[str, float]:
+    idx = [i for i, wd in enumerate(d["text"]) if wd.strip() and float(d["conf"][i]) >= 0]
+    if not idx:
+        return "", 0.0
+    text = " ".join(d["text"][i] for i in idx)
+    return text, sum(float(d["conf"][i]) for i in idx) / len(idx) / 100
+
+
+def _group_words(d: dict) -> list[Line]:
+    """Tesseract gives words; join words that share block, paragraph and line numbers."""
+    groups: dict[tuple, list[int]] = {}
+    for i, word in enumerate(d["text"]):
+        if not word.strip() or float(d["conf"][i]) < 0:
+            continue
+        key = (d["page_num"][i], d["block_num"][i], d["par_num"][i], d["line_num"][i])
+        groups.setdefault(key, []).append(i)
+    lines = []
+    for idx in groups.values():
+        text = " ".join(d["text"][i] for i in idx)  # Tesseract lists words in reading order
+        x0 = min(d["left"][i] for i in idx)
+        y0 = min(d["top"][i] for i in idx)
+        x1 = max(d["left"][i] + d["width"][i] for i in idx)
+        y1 = max(d["top"][i] + d["height"][i] for i in idx)
+        conf = sum(float(d["conf"][i]) for i in idx) / len(idx) / 100
+        lines.append(Line(text, conf, (x0, y0, x1, y1)))
+    lines.sort(key=lambda l: (l.y0, l.x0))
+    return lines
+
+
+def detect_script(image) -> str | None:
+    """'ar' or 'fr' from Tesseract's script detection (OSD), or None if it cannot tell."""
+    try:
+        osd = pytesseract.image_to_osd(image, config="--psm 0")
+    except pytesseract.TesseractError:
+        return None
+    for row in osd.splitlines():
+        if row.startswith("Script:"):
+            script = row.split(":", 1)[1].strip()
+            return "ar" if script == "Arabic" else "fr" if script == "Latin" else None
+    return None
