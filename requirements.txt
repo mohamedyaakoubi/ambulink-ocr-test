@@ -1,0 +1,17 @@
+# core
+numpy
+opencv-python-headless
+pillow
+pytesseract
+playwright
+python-dotenv
+# engines (optional; each engine reports itself unavailable if its package is missing)
+paddlepaddle==3.2.0   # CPU wheel: pip install paddlepaddle==3.2.0 -i https://www.paddlepaddle.org.cn/packages/stable/cpu/
+paddleocr==3.7.*
+liteparse
+google-genai
+# api and tests
+fastapi
+uvicorn
+python-multipart
+pytest

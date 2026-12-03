@@ -1,0 +1,18 @@
+# local working notes (never committed)
+CLAUDE.md
+PLAN.md
+notes/
+
+# secrets and environment
+.env
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# downloaded OCR models (fetched by scripts/get_models.py)
+models/
+
+# generated data is rebuilt by `python -m generator.build`; only the small committed set is kept
+data/raw/
+runs/
