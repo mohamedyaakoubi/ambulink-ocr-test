@@ -66,3 +66,23 @@ def test_low_confidence_is_flagged():
     page = OcrPage([L("Raison sociale", 100, 300, 300, 330), L("Ets Ambu1ances", 400, 300, 800, 330, conf=0.4)],
                    "test", "fr")
     assert extract(page)["company_name"].needs_review
+
+
+def test_damaged_long_label_beats_exact_short_label():
+    # OCR dropped a letter: "التسمية الجتماعية". The short label "التسمية" matches exactly, but the
+    # rest of the label must not be taken as the company name.
+    page = OcrPage([L("التسمية الجتماعية", 1006, 288, 1134, 310), L("مجمع قرقنة للإسعاف ش.خ.ا", 713, 286, 935, 320)],
+                   "test", "ar")
+    assert extract(page)["company_name"].value == "مجمع قرقنة للإسعاف ش.خ.ا"
+
+
+def test_value_level_with_a_side_band_label_belongs_to_the_card_label_above_it():
+    # Modern design: the address label in the side band is level with the matricule card's value.
+    page = OcrPage([
+        L("المعرف الجبائي", 657, 324, 758, 350), L("العنوان", 1132, 355, 1187, 385),
+        L("3680996/V/A/M/000", 531, 358, 755, 385),
+        L("طريق تونس كلم 10.5", 970, 391, 1181, 433), L("بنزرت 7000", 1037, 431, 1147, 458),
+    ], "test", "ar")
+    f = extract(page)
+    assert f["matricule_fiscal"].value == "3680996/V/A/M/000"
+    assert f["address"].value == "طريق تونس كلم 10.5، بنزرت 7000"

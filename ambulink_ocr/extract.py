@@ -91,24 +91,36 @@ class _Hit:
 
 
 def _match_label(line: Line) -> _Hit | None:
+    """The label at the start of a line, exact or approximate, and the text after it.
+
+    An approximate match on a longer label beats an exact match on a shorter one: OCR turned
+    "التسمية الاجتماعية" into "التسمية الجتماعية", which starts with the short label "التسمية" exactly,
+    and the damaged second word must not become the company name. Approximate matches compare whole
+    words, so the rest of the line starts at a word boundary."""
     text = _HARAKAT.sub("", clean(line.text))
     soft = text.translate(_SOFT).casefold()
-    for field, _lab, rx in _COMPILED:
+    exact = None
+    for field, lab, rx in _COMPILED:
         m = rx.match(soft)
         if m:
-            return _Hit(field, line, _strip(text[m.end():]), True)
-    # Approximate: compare the start of the line with each label.
-    best = (0.0, None, 0)
+            exact = (field, lab, m.end())
+            break  # _COMPILED is sorted longest first
+    words = re.findall(r"\S+", text)
+    soft_words = re.findall(r"\S+", soft)
+    best = None
     for field, lab, _rx in _COMPILED:
-        key = _soft(lab)
-        if len(key) < 5:
+        key_words = _soft(lab).split()
+        key = " ".join(key_words)
+        if len(key) < 5 or len(soft_words) < len(key_words):
             continue  # short labels ("mf", "tel") only match exactly
-        head = soft[:len(key) + 1]
-        ratio = difflib.SequenceMatcher(None, head[:len(key)], key).ratio()
-        if ratio > best[0]:
-            best = (ratio, field, len(key))
-    if best[0] >= 0.82:
-        return _Hit(best[1], line, _strip(text[best[2]:]), False)
+        head = " ".join(soft_words[:len(key_words)])
+        ratio = difflib.SequenceMatcher(None, head, key).ratio()
+        if ratio >= 0.82 and (best is None or (len(key), ratio) > (len(best[1]), best[3])):
+            best = (field, key, len(key_words), ratio)
+    if best and (exact is None or len(best[1]) > len(_soft(exact[1])) + 2):
+        return _Hit(best[0], line, _strip(" ".join(words[best[2]:])), False)
+    if exact:
+        return _Hit(exact[0], line, _strip(text[exact[2]:]), True)
     return None
 
 
@@ -130,7 +142,8 @@ def _value_lines(hit: _Hit, lines: list[Line], label_lines: list[Line], rtl: boo
     L = hit.line
     labels = {id(l) for l in label_lines}
     same_row = [l for l in lines if id(l) not in labels and l is not L and _v_overlap(l, L) >= 0.5
-                and ((l.x1 <= L.x0 + 0.3 * L.height) if rtl else (l.x0 >= L.x1 - 0.3 * L.height))]
+                and ((l.x1 <= L.x0 + 0.3 * L.height) if rtl else (l.x0 >= L.x1 - 0.3 * L.height))
+                and not _under_other_label(l, L, label_lines)]
     same_row.sort(key=lambda l: -l.x1 if rtl else l.x0)
     picked = same_row[:1]
     if not picked:
@@ -152,6 +165,13 @@ def _value_lines(hit: _Hit, lines: list[Line], label_lines: list[Line], rtl: boo
             cur = nxt[0]
             picked.append(cur)
     return picked
+
+
+def _under_other_label(cand: Line, own: Line, label_lines: list[Line]) -> bool:
+    """True when `cand` sits just under another label in the same column: it is that label's value
+    (cards), even if it is level with `own` (a side band next to the cards)."""
+    return any(lab is not own and _h_overlap(lab, cand) and 0 <= cand.y0 - lab.y1 <= 1.5 * lab.height
+               for lab in label_lines)
 
 
 def _conf(lines: list[Line]) -> float:
