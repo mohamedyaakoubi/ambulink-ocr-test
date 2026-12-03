@@ -68,7 +68,9 @@ class GeminiEngine:
         self.model = model or os.environ.get("GEMINI_MODEL", "gemini-3.8-flash")
         self.name = f"gemini:{self.model}"
         self._client = None
-        self.usage = {"calls": 0, "input_tokens": 0, "output_tokens": 0}
+        # Every failed attempt is kept (status code, error type, wait), so a run manifest shows whether
+        # Vertex rate-limited us (429) or a request stalled, instead of leaving it to guesswork.
+        self.usage = {"calls": 0, "input_tokens": 0, "output_tokens": 0, "failed_attempts": []}
 
     def available(self) -> tuple[bool, str]:
         missing = [k for k in ("GCP_PROJECT", "GCP_LOCATION", "GOOGLE_APPLICATION_CREDENTIALS") if not os.environ.get(k)]
@@ -111,7 +113,11 @@ class GeminiEngine:
                 break
             except Exception as e:
                 last_error = e
-                time.sleep(2 * (attempt + 1) ** 2)
+                wait = 2 * (attempt + 1) ** 2
+                self.usage["failed_attempts"].append({
+                    "attempt": attempt + 1, "status": getattr(e, "code", None) or getattr(e, "status_code", None),
+                    "error": type(e).__name__, "message": str(e)[:160], "wait_s": wait})
+                time.sleep(wait)
         else:
             raise RuntimeError(f"Gemini failed after retries: {last_error!r}")
         meta = getattr(resp, "usage_metadata", None)
