@@ -160,11 +160,19 @@ def _value_lines(hit: _Hit, lines: list[Line], label_lines: list[Line], rtl: boo
             nxt.sort(key=lambda l: l.y0)
             if not nxt or id(nxt[0]) in labels or len(picked) >= 3:
                 break
-            if any(lab is not L and _v_overlap(nxt[0], lab) >= 0.5 for lab in label_lines):
+            if any(lab is not L and _owns(lab, nxt[0], rtl) for lab in label_lines):
                 break  # that line is the value of another label's row
             cur = nxt[0]
             picked.append(cur)
     return picked
+
+
+def _owns(lab: Line, cand: Line, rtl: bool) -> bool:
+    """`lab` is the label of `cand` on a table row: same row, and on the side where reading starts
+    (right in Arabic, left in French). A label on the other side belongs to another column."""
+    if _v_overlap(lab, cand) < 0.5:
+        return False
+    return lab.x0 >= cand.x1 - 0.3 * cand.height if rtl else lab.x1 <= cand.x0 + 0.3 * cand.height
 
 
 def _under_other_label(cand: Line, own: Line, label_lines: list[Line]) -> bool:
@@ -172,6 +180,26 @@ def _under_other_label(cand: Line, own: Line, label_lines: list[Line]) -> bool:
     (cards), even if it is level with `own` (a side band next to the cards)."""
     return any(lab is not own and _h_overlap(lab, cand) and 0 <= cand.y0 - lab.y1 <= 1.5 * lab.height
                for lab in label_lines)
+
+
+# Tunisian legal forms, keyed by their letters without dots or spaces. OCR keeps the letters of these
+# abbreviations but loses dots and spacing ("ش.ذ.م.م" -> "ش ذمم"); a database stores the official form.
+LEGAL_FORM_SPELLING = {"شذمم": "ش.ذ.م.م", "شخا": "ش.خ.ا", "ششوذمم": "ش.ش.و.ذ.م.م",
+                       "SARL": "SARL", "SUARL": "SUARL", "SA": "SA"}
+
+
+def normalise_legal_form(name: str) -> str:
+    """Rewrite a damaged legal form at the end of a company name to its official spelling, when the
+    letters of the last one to four tokens are exactly those of a known form. Otherwise unchanged."""
+    tokens = name.split()
+    for k in (4, 3, 2, 1):
+        if len(tokens) <= k:
+            continue
+        letters = re.sub(r"[\W_\d]", "", "".join(tokens[-k:]))
+        form = LEGAL_FORM_SPELLING.get(letters) or LEGAL_FORM_SPELLING.get(letters.upper())
+        if form:
+            return " ".join(tokens[:-k] + [form])
+    return name
 
 
 def _conf(lines: list[Line]) -> float:
@@ -246,6 +274,8 @@ def _choose(field: str, candidates: list, lines: list[Line], rtl: bool) -> Field
     if candidates:
         text, _alt, conf, src = max(candidates, key=lambda c: (bool(c[0]), c[2]))
         if text:
+            if field == "company_name":
+                text = normalise_legal_form(text)
             return Field(text, conf, conf < REVIEW_BELOW, src)
 
     if field == "company_name":  # no label: a line that ends with a legal form
@@ -253,7 +283,7 @@ def _choose(field: str, candidates: list, lines: list[Line], rtl: bool) -> Field
         if named:
             best = max(named, key=lambda l: (l.height, l.conf))
             c = best.conf * 0.8
-            return Field(_strip(clean(best.text)), c, True, "fallback")
+            return Field(normalise_legal_form(_strip(clean(best.text))), c, True, "fallback")
     return Field(None, 0.0, True, "none")
 
 

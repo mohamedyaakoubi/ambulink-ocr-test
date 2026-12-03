@@ -95,3 +95,21 @@ def test_word_boxes_of_one_label_are_joined():
                           L("ش.ذ.م.م", 900, 445, 1000, 480)], rtl=True)
     texts = sorted(m.text for m in merged)
     assert "الشكل القانوني" in texts and "ش.ذ.م.م" in texts and len(merged) == 2
+
+
+def test_damaged_legal_forms_get_their_official_spelling():
+    from ambulink_ocr.extract import normalise_legal_form as n
+    assert n("مركز البركة للنجدة الطبية ش ،ذمم") == "مركز البركة للنجدة الطبية ش.ذ.م.م"
+    assert n("مجمع قرقنة للإسعاف شخ.ا") == "مجمع قرقنة للإسعاف ش.خ.ا"
+    assert n("مؤسسة النور للمساعدة الطبية ش ش، وذمم") == "مؤسسة النور للمساعدة الطبية ش.ش.و.ذ.م.م"
+    assert n("Ets Ambulances El Ons SUARL") == "Ets Ambulances El Ons SUARL"
+    assert n("مجمع قرقنة لإسعاف شخ") == "مجمع قرقنة لإسعاف شخ"   # letters do not match a form: unchanged
+
+
+def test_address_continues_past_a_card_label_on_the_far_side():
+    # Modern design, right to left: a card label to the LEFT of the address's second line is not its owner.
+    page = OcrPage([
+        L("العنوان", 1132, 355, 1187, 385), L("طريق تونس كلم 10.5", 970, 391, 1181, 433),
+        L("بنزرت 7000", 1037, 431, 1147, 458), L("عدد العاملين", 315, 439, 387, 461),
+    ], "test", "ar")
+    assert extract(page)["address"].value == "طريق تونس كلم 10.5، بنزرت 7000"
