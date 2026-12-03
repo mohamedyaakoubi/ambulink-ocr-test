@@ -133,3 +133,14 @@ def test_address_stops_at_a_phone_line_and_icons_are_dropped():
         L("+216 71 961 838", 1274, 629, 1492, 657),
     ], "test", "ar")
     assert extract(page)["address"].value == "طريق تونس كلم 10.5، بنزرت 7000"
+
+
+def test_big_wrapped_name_under_a_small_label():
+    # Modern design: small label, big name that wraps; a section heading follows further down.
+    page = OcrPage([
+        L("Raison sociale", 300, 100, 420, 112, conf=0.9),
+        L("Société Assistance Médicale El Wafa", 300, 140, 760, 175),
+        L("SUARL", 300, 180, 380, 215),
+        L("INFORMATIONS CLÉS", 300, 260, 480, 275),
+    ], "test", "fr")
+    assert extract(page)["company_name"].value == "Société Assistance Médicale El Wafa SUARL"

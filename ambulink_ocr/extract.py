@@ -138,8 +138,10 @@ def _h_overlap(a: Line, b: Line) -> bool:
     return min(a.x1, b.x1) - max(a.x0, b.x0) > 0
 
 
-def _value_lines(hit: _Hit, lines: list[Line], label_lines: list[Line], rtl: bool, multi: bool) -> list[Line]:
-    """Lines that hold the value of `hit`: same row on the reading side, else just below in its column."""
+def _value_lines(hit: _Hit, lines: list[Line], label_lines: list[Line], rtl: bool, field: str) -> list[Line]:
+    """Lines that hold the value of `hit`: same row on the reading side, else just below in its column.
+    An address goes on for up to three lines; a company name for up to two, and only onto a line of the
+    same font size (a big name that wraps, like "... El Wafa" / "SUARL")."""
     L = hit.line
     labels = {id(l) for l in label_lines}
     same_row = [l for l in lines if id(l) not in labels and l is not L and _v_overlap(l, L) >= 0.5
@@ -148,19 +150,23 @@ def _value_lines(hit: _Hit, lines: list[Line], label_lines: list[Line], rtl: boo
     same_row.sort(key=lambda l: -l.x1 if rtl else l.x0)
     picked = same_row[:1]
     if not picked:
+        # The window follows the bigger of the two fonts: a big name sits further below its small label.
         below = [l for l in lines if l is not L and l.y0 >= L.y1 - 0.3 * L.height
-                 and l.y0 <= L.y1 + 2.2 * L.height and _h_overlap(l, L)]
+                 and l.y0 <= L.y1 + 2.2 * max(L.height, l.height) and _h_overlap(l, L)]
         below.sort(key=lambda l: l.y0)
         if below and id(below[0]) not in labels:
             picked = below[:1]
-    if multi and picked:  # an address goes on below its first line, in the same column
+    max_lines = {"address": 3, "company_name": 2}.get(field, 1)
+    if max_lines > 1 and picked:  # the value goes on below its first line, in the same column
         cur = picked[0]
         while True:
             nxt = [l for l in lines if l.y0 > cur.y0 + 0.5 * cur.height and l.y0 <= cur.y1 + 1.2 * cur.height
                    and _h_overlap(l, cur)]
             nxt.sort(key=lambda l: l.y0)
-            if not nxt or id(nxt[0]) in labels or len(picked) >= 3:
+            if not nxt or id(nxt[0]) in labels or len(picked) >= max_lines:
                 break
+            if field == "company_name" and not 0.75 <= nxt[0].height / cur.height <= 1.33:
+                break  # a name only wraps onto a line of the same font size
             if _NOT_ADDRESS.search(clean(nxt[0].text)):
                 break  # a phone, e-mail or web address listed after the address (contact blocks)
             if any(lab is not L and _owns(lab, nxt[0], rtl) for lab in label_lines):
@@ -291,10 +297,10 @@ def extract(page: OcrPage) -> dict[str, Field]:
             if h.rest and field != "address":
                 text, alt = h.rest, ""
             else:
-                vl = _value_lines(h, lines, label_lines, rtl, multi=(field == "address"))
+                vl = _value_lines(h, lines, label_lines, rtl, field)
                 used += vl
                 parts = ([h.rest] if h.rest else []) + [_strip(clean(l.text)) for l in vl]
-                text = comma.join(p for p in parts if p)
+                text = (comma if field == "address" else " ").join(p for p in parts if p)
                 alt = " ".join(clean(l.alt) for l in vl)
             if not text and not alt:
                 continue
