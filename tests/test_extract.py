@@ -169,3 +169,13 @@ def test_icon_symbols_before_a_value_are_dropped():
     page.lang = "fr"
     page.lines = page.lines[2:]
     assert extract(page)["address"].value == "99, Rue de Palestine, 2100 Gafsa"
+
+
+def test_name_ending_with_its_legal_form_does_not_take_the_next_line():
+    # Modern design (E13): a section title of the same size sits under the name, here misread by the model.
+    page = OcrPage([
+        L("الاسم الاجتماعي", 900, 300, 1100, 330),
+        L("مؤسسة الشفاء للمساعدة الطبية ش.خ.ا", 300, 340, 1100, 372),
+        L("معطيات أساسية", 700, 380, 1100, 412),
+    ], "paddle-vl-1.8", "ar")
+    assert extract(page)["company_name"].value == "مؤسسة الشفاء للمساعدة الطبية ش.خ.ا"

@@ -175,6 +175,8 @@ def _value_lines(hit: _Hit, lines: list[Line], label_lines: list[Line], rtl: boo
                 break
             if field == "company_name" and not 0.75 <= nxt[0].height / cur.height <= 1.33:
                 break  # a name only wraps onto a line of the same font size
+            if field == "company_name" and LEGAL_FORMS.search(clean(cur.text)):
+                break  # a name ends with its legal form; the line below is something else (a section title)
             if _NOT_ADDRESS.search(clean(nxt[0].text)):
                 break  # a phone, e-mail or web address listed after the address (contact blocks)
             if any(lab is not L and _owns(lab, nxt[0], rtl) for lab in label_lines):
