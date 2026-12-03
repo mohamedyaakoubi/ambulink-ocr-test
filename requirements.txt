@@ -15,3 +15,4 @@ fastapi
 uvicorn
 python-multipart
 pytest
+augraphy==8.2.6   # paper and scan damage; pulls opencv-python, uninstall it to keep one OpenCV

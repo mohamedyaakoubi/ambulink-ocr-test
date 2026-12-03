@@ -2,15 +2,23 @@
 
 Three conditions:
 - clean:  the rendered page, saved as JPEG (quality 92).
-- scan:   grey, a small tilt, light blur and noise, lower resolution, JPEG 80.
-- photo:  the page on a desk, seen at an angle (perspective), uneven light with a shadow, colour cast,
-          blur, noise, a phone-like resolution, JPEG 65.
+- scan:   paper and ink damage from Augraphy (ink bleed, faded ink lines, paper texture and tint,
+          photocopier specks, drum lines, a fold), then grey, a small tilt, light blur and noise,
+          lower resolution, JPEG 80.
+- photo:  Augraphy paper damage, a fold and a cast shadow, then the page on a desk seen at an angle
+          (perspective), uneven light, colour cast, blur, noise, a phone-like resolution, JPEG 65.
 
-Every step takes its random values from a seeded generator, so the same seed gives the same image.
+Augraphy (https://github.com/sparkfish/augraphy, ICDAR 2023) is a library made to imitate the damage of
+printing, scanning and photocopying. Its default pipeline is far too strong for this test (the first
+try gave a page no person could read), so only mild settings are used: every damaged sheet must stay
+readable by a person, otherwise the score would measure noise, not reading.
+
+Every step takes its random values from a seed, so the same seed gives the same image.
 """
 
 from __future__ import annotations
 
+import augraphy as ag
 import cv2
 import numpy as np
 
@@ -21,10 +29,55 @@ def degrade(img: np.ndarray, condition: str, rng: np.random.Generator) -> np.nda
     if condition == "clean":
         return img
     if condition == "scan":
-        return _scan(img, rng)
+        return _scan(_paper(img, condition, rng), rng)
     if condition == "photo":
-        return _photo(img, rng)
+        return _photo(_paper(img, condition, rng), rng)
     raise ValueError(f"unknown condition {condition!r}")
+
+
+def _scan_pipeline(seed: int) -> ag.AugraphyPipeline:
+    return ag.AugraphyPipeline(
+        ink_phase=[
+            ag.InkBleed(intensity_range=(0.1, 0.3), kernel_size=(3, 3), severity=(0.1, 0.2), p=0.4),
+            ag.LowInkPeriodicLines(count_range=(1, 3), period_range=(30, 60), noise_probability=0.05, p=0.3),
+        ],
+        paper_phase=[
+            ag.ColorPaper(hue_range=(20, 40), saturation_range=(5, 20), p=0.3),
+            ag.NoiseTexturize(sigma_range=(2, 5), turbulence_range=(2, 4), p=0.4),
+            ag.BrightnessTexturize(texturize_range=(0.9, 0.99), deviation=0.03, p=0.3),
+        ],
+        post_phase=[
+            ag.DirtyDrum(line_width_range=(1, 2), line_concentration=0.05, noise_intensity=0.2, p=0.25),
+            ag.BadPhotoCopy(noise_iteration=(1, 1), noise_size=(1, 2), noise_sparsity=(0.6, 0.9),
+                            noise_concentration=(0.05, 0.15), p=0.25),
+            ag.Folding(fold_count=1, gradient_width=(0.1, 0.15), gradient_height=(0.005, 0.01), p=0.2),
+            ag.SubtleNoise(subtle_range=6, p=0.5),
+        ],
+        random_seed=seed,
+    )
+
+
+def _photo_pipeline(seed: int) -> ag.AugraphyPipeline:
+    return ag.AugraphyPipeline(
+        ink_phase=[ag.InkBleed(intensity_range=(0.1, 0.25), kernel_size=(3, 3), severity=(0.1, 0.2), p=0.3)],
+        paper_phase=[
+            ag.ColorPaper(hue_range=(20, 40), saturation_range=(5, 25), p=0.4),
+            ag.NoiseTexturize(sigma_range=(2, 5), turbulence_range=(2, 4), p=0.3),
+        ],
+        post_phase=[
+            ag.Folding(fold_count=1, gradient_width=(0.1, 0.2), gradient_height=(0.005, 0.015), p=0.3),
+            ag.ShadowCast(shadow_opacity_range=(0.15, 0.4), shadow_blur_kernel_range=(101, 201), p=0.5),
+            ag.SubtleNoise(subtle_range=6, p=0.5),
+        ],
+        random_seed=seed,
+    )
+
+
+def _paper(img: np.ndarray, condition: str, rng: np.random.Generator) -> np.ndarray:
+    seed = int(rng.integers(0, 2**31 - 1))
+    pipeline = _scan_pipeline(seed) if condition == "scan" else _photo_pipeline(seed)
+    out = pipeline(img)
+    return cv2.cvtColor(out, cv2.COLOR_GRAY2BGR) if out.ndim == 2 else out
 
 
 def encode_jpeg(img: np.ndarray, condition: str) -> bytes:
