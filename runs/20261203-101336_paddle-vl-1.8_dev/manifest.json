@@ -1,0 +1,43 @@
+{
+  "command": "python.exe -m eval.run --engine paddle-vl-1.8 --split dev",
+  "engine": "paddle-vl-1.8",
+  "split": "dev",
+  "limit": null,
+  "where": [],
+  "git_commit": "f8443c4d6d085fc0710734f4202ff1e03a3d305a",
+  "git_uncommitted_changes": true,
+  "device": "gpu",
+  "versions": {
+    "python": "3.11.9",
+    "platform": "Windows-10-10.0.19045-SP0",
+    "numpy": "2.3.5",
+    "opencv-contrib-python": "4.10.0.84",
+    "pytesseract": "0.3.13",
+    "playwright": "1.65.3",
+    "augraphy": "8.2.6",
+    "paddlepaddle": null,
+    "paddlepaddle-gpu": "3.2.2",
+    "paddleocr": "3.8.0",
+    "liteparse": "2.21.5",
+    "google-genai": "3.7.0",
+    "tesseract": null
+  },
+  "models_sha256": {
+    "models/tessdata_best/ara.traineddata": "ab9d157d8e38ca00e7e39c7d5363a5239e053f5b0dbdb3167dde9d8124335896",
+    "models/tessdata_best/eng.traineddata": "8280aed0782fe27257a68ea10fe7ef324ca0f8d85bd2fd145d1c2b560bcb66ba",
+    "models/tessdata_best/fra.traineddata": "907743d98915c91a3906dfbf6e48b97598346698fe53aaa797e1a064ffcac913",
+    "models/tessdata_best/osd.traineddata": "e19f2ae860792fdf372cf48d8ce70ae5da3c4052962fe22e9de1f680c374bb0e",
+    "models/tessdata_std/ara.traineddata": "2005976778bbc14fc56a4ea8d43c6080847aeee72fcc2201488f240daca15c5b",
+    "models/tessdata_std/eng.traineddata": "daa0c97d651c19fba3b25e81317cd697e9908c8208090c94c3905381c23fc047",
+    "models/tessdata_std/fra.traineddata": "eac01c1d72540d6090facb7b2f42dd0a2ee8fc57c5be1b20548ae668e2761913",
+    "models/tessdata_std/osd.traineddata": "e19f2ae860792fdf372cf48d8ce70ae5da3c4052962fe22e9de1f680c374bb0e"
+  },
+  "labels_sha256": "25bc6ef58443900065df897d5be31fe94281e140b6070b7d11c31a73fadf2a91",
+  "dataset_sha256": "c7a4378d752d24abeff22ffeb03016e6b85a661563c370a7aefb4af5778cebcc",
+  "dataset_seed": "see data/build_info.json",
+  "images": 144,
+  "run_id": "20261203-101336_paddle-vl-1.8_dev",
+  "engine_info": "paddleocr 3.8.0, PaddleOCR-VL v1.8, layout on gpu, recognition by llama-server at http://127.0.0.1:8250/v1 (PaddleOCR-VL-1.8-0.9B)",
+  "started": "2026-12-03T09:13:37.382706+00:00",
+  "finished": "2026-12-03T09:53:16.756491+00:00"
+}

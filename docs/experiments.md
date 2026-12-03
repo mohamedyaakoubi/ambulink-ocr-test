@@ -29,6 +29,66 @@ was seen, and what was decided. Measured runs of the full pipeline also write a 
 
 ---
 
+## E13, 2026-12-03 09:55-10:55: PaddleOCR-VL-1.8 through llama.cpp runs on the 4 GB GPU
+
+- **Why.** PaddleOCR 3.8.0 and PaddleOCR-VL-1.8 came out on 2026-12-03 (PyPI; GitHub release v3.8.0;
+  model card https://huggingface.co/PaddlePaddle/PaddleOCR-VL-1.8, read 2026-12-03). The card reports
+  Arabic on MDPBench rising from 76.26 (VL-1.6) to 94.20 (VL-1.8): the vendor's figure, tested here on
+  our sheets. The PaddleOCR team also publishes BF16 GGUF files for llama.cpp, which does not go through
+  Paddle's float32 path of E12.
+- **Setup.**
+  - llama.cpp build b12939 (`llama-b12939-bin-win-cuda-12.4-x64.zip`, SHA-256 `811c10c8…5417b`), from
+    github.com/ggml-org/llama.cpp releases; it runs on the CUDA 12.8 toolkit already on `PATH`.
+  - `PaddleOCR-VL-1.8-GGUF.gguf` (935,768,736 bytes, SHA-256 `01583c92…414ac`) and
+    `PaddleOCR-VL-1.8-GGUF-mmproj.gguf` (881,770,560 bytes, SHA-256 `7562bdda…ab567`), from
+    huggingface.co/PaddlePaddle/PaddleOCR-VL-1.8-GGUF. Full hashes are kept beside the files.
+  - Server, as on the model card except the port: `llama-server --model PaddleOCR-VL-1.8-GGUF.gguf
+    --mmproj PaddleOCR-VL-1.8-GGUF-mmproj.gguf --alias PaddleOCR-VL-1.8-0.9B --n-gpu-layers 99
+    --host 127.0.0.1 --port 8250 --ctx-size 16384 --parallel 1`. The card's port 8118 is inside a range
+    Windows reserves on this machine (8111-8210, `netsh interface ipv4 show excludedportrange`).
+  - `pip install paddleocr==3.8.0 paddlex==3.8.0` without dependencies, then the two it lacked:
+    `python-docx` (new in paddlex[ocr] 3.8) and `openai` (its client for the server). Engine
+    `paddle-vl-1.8` (`99d752e`): PP-DocLayoutV4 on the GPU through Paddle, each region read by the server.
+- **Memory and speed.** The server holds 2,219 to 2,223 MiB of the card and 94 MiB of shared memory with
+  the model loaded and while reading; the card's total stayed under 2.8 GiB. Model load 63 s. One whole
+  page sent straight to the server: 14.5 s once warm (10.4 s to take in 1,268 image tokens, 3.9 s to
+  write 416 tokens at 107 per second); the very first request took 97 s.
+- **Six E09 pages, full pipeline** (`runs/20261203-101038_paddle-vl-1.8_dev`, `--labels
+  data/labels_vlcheck.jsonl`; code `f8443c4` plus the engine change committed as `99d752e`; CPU shared
+  with the tesseract-lines dev run): **13 of 18 fields right**, against 10 for PaddleOCR-VL 1.6 on the
+  CPU and 9 for PaddleOCR (E09). Arabic 5 of 9: ar_001_clean all three; ar_005_photo matricule and
+  address; ar_008_scan none. 12 to 20 s per page after the first.
+- **Why the misses, from the raw lines:** fr_009_scan `Monasir` for `Monastir`; ar_005_photo has the
+  name line right (`مؤسسة الحياة للإسعاف ش.خ.١`) but its label came out garbled, so the extractor took
+  another line, and a few lines came out in Uyghur-style letters (`مەھلىيات ئاساسىيە`); ar_008_scan has
+  one-dot errors (`للتجدة` for `للنجدة`, `قصة` for `قفصة`) and the next section title joined the name.
+- **Full dev set** (`runs/20261203-101336_paddle-vl-1.8_dev`, code `f8443c4` plus the engine change
+  committed as `99d752e`; 144 images, 0 errors; CPU shared with the tesseract-lines dev run until 10:45).
+  The card's total never passed 3,189 MiB (shared 243 MiB, Windows included), read by a guard that would
+  have stopped the run past 1,100 MiB of shared memory. Median 16.4 s per page, longest 65.2 s.
+
+  | Sheets with all three fields right | Clean | Scan | Photo | Total |
+  |---|---|---|---|---|
+  | French, PaddleOCR-VL-1.8 | 18/24 | 10/24 | 16/24 | 44/72 |
+  | French, PaddleOCR (`runs/20261203-081317_paddle_dev`) | 23/24 | 18/24 | 12/24 | 53/72 |
+  | Arabic, PaddleOCR-VL-1.8 | 8/24 | 5/24 | 6/24 | 19/72 |
+  | Arabic, PaddleOCR | 0/24 | 0/24 | 0/24 | 0/72 |
+
+  Arabic fields with PaddleOCR-VL-1.8: names 40/72, matricules 71/72, addresses 28/72 (PaddleOCR: 2, 71,
+  3). French: names 67, matricules 71, addresses 48 (PaddleOCR: 66, 72, 55).
+- **The two engines side by side, image by image.** Arabic: VL-1.8 is right on 19 sheets PaddleOCR
+  misses and PaddleOCR on none. French: VL-1.8 on 9 that PaddleOCR misses, PaddleOCR on 18 that VL-1.8
+  misses. Routing pages by language (PaddleOCR for French, VL-1.8 for Arabic) gives 72/144; a page counted
+  right when either engine is right gives 81/144, the most any choice between the two could reach.
+- **Where VL-1.8 still fails** (`python -m eval.error_split`): French addresses 19 of 24 errors after a
+  good reading (extractor 17, assembly 2); Arabic names 15 of 32 after a good reading, 17 reading
+  errors; Arabic addresses 16 of 44 after a good reading, 28 reading errors. So about half of what is
+  left in Arabic is our extractor on VL's estimated boxes, the other half the model's reading.
+- **Decided.** PaddleOCR-VL-1.8 through llama.cpp becomes the Arabic engine; PaddleOCR stays the French
+  engine. Next: fit the extractor to VL's boxes (the extraction-side errors above), then measure both on
+  the held-out test set.
+- **Not proved.** Dev set only; generated sheets in three layouts; the photos and scans are simulated.
+
 ## E12, 2026-12-03 09:30-09:50: PaddleOCR-VL 1.6 does not run on this laptop's 4 GB GPU
 
 - **Question.** Can PaddleOCR-VL 1.6 (958.6 M parameters, counted from the header of its
