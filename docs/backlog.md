@@ -4,7 +4,6 @@ Open work, newest decisions first. Each done item names its commit. Dates are 20
 23:59 Tunis time) unless written otherwise.
 
 ## Now
-- [ ] Redesign the layouts: administrative form, modern Canva-like, letterhead (decision 0007).
 - [ ] Fix the line finder on damaged sheets: specks taken as lines, text-height estimate, crop from grey (0005).
 - [ ] Field extractor (labels, rows, matricule from both readings) and its tests.
 - [ ] Pipeline + run manifest (`runs/<id>/manifest.json`: commit, command, versions, model hashes, seed, dataset hash).
@@ -20,4 +19,5 @@ Open work, newest decisions first. Each done item names its commit. Dates are 20
 - [x] Text cleaning and comparison key (`f6bafe5`).
 - [x] Generator: data, layouts, rendering, damage (`a514b43`); Arabic numbers fix (`d25c104`);
       stamps, logos, watermarks, patterns (`ef39273`); Augraphy damage (`3679b53`).
-- [x] Pinned Tesseract models (`scripts/get_models.py`).
+- [x] Pinned Tesseract models (`959e492`).
+- [x] Layouts redesigned from public examples: form, modern, letterhead (decision 0007), with more distractor fields.

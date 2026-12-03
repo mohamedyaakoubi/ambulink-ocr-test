@@ -41,7 +41,7 @@ def build_samples(render, seed: int) -> list[dict]:
     for lang in ("fr", "ar"):
         rng = random.Random(f"{seed}-showcase-{lang}")
         rec = make_record(rng, lang)
-        html, meta = render_html(rec, rng, layout="table")
+        html, meta = render_html(rec, rng, layout="form")
         path = out_dir / f"fiche_{lang}.png"
         path.write_bytes(render(html))
         rows.append({"id": f"fiche_{lang}", "image": path.relative_to(ROOT).as_posix(), "lang": lang,

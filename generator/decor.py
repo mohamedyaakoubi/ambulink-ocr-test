@@ -1,7 +1,6 @@
 """Background designs that real company papers carry and that make OCR harder.
 
-Each sheet draws some of them, at random:
-- logo:      a small mark with the company initials in the header corner
+Every layout draws the company logo itself (`logo`). Each sheet also draws some of these, at random:
 - pattern:   a pale security pattern behind the whole page
 - watermark: a large faint diagonal word (SPÉCIMEN / نموذج)
 - stamp:     a round company stamp in blue, violet or red ink, slightly rotated; sometimes it is pushed
@@ -24,7 +23,6 @@ STAMP_WORDS = {"fr": ("CACHET", "Cachet et signature"), "ar": ("ختم", "الخ
 
 def choose(rng: random.Random) -> dict:
     picks = {
-        "logo": rng.random() < 0.6,
         "pattern": rng.random() < 0.35,
         "watermark": rng.random() < 0.35,
         "stamp": rng.random() < 0.6,
@@ -34,10 +32,8 @@ def choose(rng: random.Random) -> dict:
     return picks
 
 
-def css(accent: str, rng: random.Random, picks: dict) -> str:
-    rules = [".sheet { position:relative; overflow:hidden; }",
-             ".decor { position:absolute; pointer-events:none; }",
-             ".signzone { margin-top:34px; height:150px; position:relative; font-size:.8em; color:#444; }"]
+def css(rng: random.Random, picks: dict) -> str:
+    rules = []
     if picks["pattern"]:
         tint = rng.choice(["rgba(30,90,160,.07)", "rgba(40,130,90,.07)", "rgba(150,60,40,.06)"])
         angle = rng.choice([30, 45, 60, 120])
@@ -57,9 +53,9 @@ def _mark(name: str, rtl: bool) -> str:
     return "".join(w[0] for w in words[1:3]).upper() or name[:2]
 
 
-def logo(name: str, accent: str, rtl: bool) -> str:
-    side = "left" if rtl else "right"
-    return (f'<svg class="decor" style="top:40px;{side}:52px" width="64" height="64" viewBox="0 0 64 64">'
+def logo(name: str, accent: str, rtl: bool, size: int = 64) -> str:
+    """An inline logo: a rounded square with the company mark, drawn at `size` pixels."""
+    return (f'<svg width="{size}" height="{size}" viewBox="0 0 64 64" style="flex:none">'
             f'<rect x="3" y="3" width="58" height="58" rx="14" fill="none" stroke="{accent}" stroke-width="4"/>'
             f'<text x="32" y="41" text-anchor="middle" font-size="{18 if rtl else 24}" font-family="Arial" '
             f'font-weight="bold" fill="{accent}">{html.escape(_mark(name, rtl))}</text></svg>')
@@ -76,14 +72,14 @@ def stamp(name: str, city: str, lang: str, rng: random.Random, overlap: bool) ->
     ink = rng.choice(STAMP_INKS)
     size = rng.randint(150, 185)
     rot = rng.uniform(-25, 25)
-    left = rng.randint(380, 520) if lang == "fr" else rng.randint(80, 220)
+    left = f"{rng.randint(52, 66) if lang == 'fr' else rng.randint(4, 20)}%"  # away from the caption
     top = -rng.randint(70, 120) if overlap else rng.randint(-10, 10)
     word, _ = STAMP_WORDS[lang]
     pid = f"p{rng.randrange(10**6)}"
     text = html.escape(name)
     # Letter spacing breaks the joined letters of Arabic, and then Chromium draws nothing on the path.
     spacing = "" if lang == "ar" else ' letter-spacing="1"'
-    return (f'<svg class="decor" style="left:{left}px;top:{top}px;opacity:{rng.uniform(0.6, 0.85):.2f};'
+    return (f'<svg class="decor" style="left:{left};top:{top}px;opacity:{rng.uniform(0.6, 0.85):.2f};'
             f'transform:rotate({rot:.0f}deg)" width="{size}" height="{size}" viewBox="0 0 200 200">'
             f'<defs><path id="{pid}" d="M100,100 m-72,0 a72,72 0 1,1 144,0 a72,72 0 1,1 -144,0"/></defs>'
             f'<circle cx="100" cy="100" r="95" fill="none" stroke="{ink}" stroke-width="5"/>'
@@ -96,17 +92,17 @@ def stamp(name: str, city: str, lang: str, rng: random.Random, overlap: bool) ->
 
 
 def signature(lang: str, rng: random.Random) -> str:
-    x = rng.randint(120, 300) if lang == "fr" else rng.randint(420, 560)
+    x = f"{rng.randint(18, 34) if lang == 'fr' else rng.randint(38, 52)}%"
     pts = [(10, 60)]
     for i in range(1, 7):
         pts.append((10 + i * 30 + rng.randint(-8, 8), rng.randint(15, 85)))
     d = f"M{pts[0][0]},{pts[0][1]} " + " ".join(
         f"Q{a[0] + 12},{a[1] - 30} {b[0]},{b[1]}" for a, b in zip(pts, pts[1:]))
-    return (f'<svg class="decor" style="left:{x}px;top:20px" width="230" height="110" viewBox="0 0 230 110">'
+    return (f'<svg class="decor" style="left:{x};top:20px" width="230" height="110" viewBox="0 0 230 110">'
             f'<path d="{d}" fill="none" stroke="#1b2a6b" stroke-width="2.6" stroke-linecap="round"/></svg>')
 
 
-def sign_zone(rec, rng: random.Random, picks: dict, accent: str) -> tuple[str, str]:
+def sign_zone(rec, rng: random.Random, picks: dict) -> tuple[str, str]:
     """Return (HTML placed after the fields, HTML placed over the whole sheet)."""
     _, caption = STAMP_WORDS[rec.lang]
     city = rec.address_line2.split(" ", 1)[1] if rec.lang == "fr" else rec.address_line2.rsplit(" ", 1)[0]
@@ -117,8 +113,6 @@ def sign_zone(rec, rng: random.Random, picks: dict, accent: str) -> tuple[str, s
         inner.append(stamp(rec.name, city, rec.lang, rng, picks["stamp_overlaps_text"]))
     zone = f'<div class="signzone">{html.escape(caption)}{"".join(inner)}</div>' if inner else ""
     over = []
-    if picks["logo"]:
-        over.append(logo(rec.name, accent, rec.lang == "ar"))
     if picks["watermark"]:
         over.append(watermark(rec.lang, rng))
     return zone, "".join(over)

@@ -50,6 +50,17 @@ ROADS = [  # roads written with a kilometre marker instead of a street number
     ("Route de Tunis", "طريق تونس"), ("Route de Gabès", "طريق قابس"),
     ("Route de l'Aéroport", "طريق المطار"), ("Route de Mahdia", "طريق المهدية"),
 ]
+# Fictitious people for the "manager" field: common first and family names, combined at random.
+FIRST_NAMES = [("Ahmed", "أحمد"), ("Mohamed", "محمد"), ("Sami", "سامي"), ("Leila", "ليلى"), ("Nadia", "نادية"),
+               ("Karim", "كريم"), ("Amira", "أميرة"), ("Hichem", "هشام"), ("Rania", "رانية"), ("Walid", "وليد")]
+LAST_NAMES = [("Ben Salah", "بن صالح"), ("Trabelsi", "الطرابلسي"), ("Gharbi", "الغربي"), ("Jaziri", "الجزيري"),
+              ("Mejri", "الماجري"), ("Bouaziz", "بوعزيز"), ("Hammami", "الحمامي"), ("Ayari", "العياري")]
+# Latin spellings of the roots, for e-mail and web addresses.
+SLUGS = ["ennour", "elamel", "essalem", "elwafa", "errahma", "elhayet", "ettaoufik", "elfajr", "ennajah",
+         "echifa", "elkarama", "yasmine", "thyna", "kerkennah", "elons", "errayhane", "elbaraka",
+         "ezzitouna", "elmostakbel", "ennakhil"]
+ACT_SLUGS = ["ambulances", "transport-sanitaire", "assistance-medicale", "secours", "sante-services"]
+
 CITIES = [
     ("Sfax", "صفاقس", "3000"), ("Sakiet Ezzit", "ساقية الزيت", "3021"),
     ("Sakiet Eddaier", "ساقية الدائر", "3011"), ("Tunis", "تونس", "1000"),
@@ -74,6 +85,16 @@ class Record:
     capital: str
     created: str
     activity: str
+    # More distractor fields, for the richer layouts.
+    legal_form: str = ""
+    city: str = ""
+    fax: str = ""
+    email: str = ""
+    website: str = ""
+    manager: str = ""
+    employees: str = ""
+    issued: str = ""     # date the sheet was issued ("Fait à ..., le ...")
+    ref: str = ""        # the sheet's own reference number
 
     def truth(self) -> dict:
         return {"company_name": self.name, "matricule_fiscal": self.matricule, "address": self.address}
@@ -120,15 +141,28 @@ def make_record(rng: random.Random, lang: str) -> Record:
     capital = f"{rng.choice([1, 5, 10, 20, 50, 100])} 000"
     created = f"{rng.randint(1, 28):02d}/{rng.randint(1, 12):02d}/{rng.randint(1998, 2025)}"
 
+    # Drawn after the fields above, so adding them did not change the earlier values.
+    fax = f"+216 {phone.split()[1]} {rng.randint(100, 999)} {rng.randint(100, 999)}"
+    domain = f"{ACT_SLUGS[i_act]}-{SLUGS[i_root]}.tn"
+    email = f"{rng.choice(['contact', 'info', 'direction'])}@{domain}"
+    website = f"www.{domain}"
+    first, last = rng.choice(FIRST_NAMES), rng.choice(LAST_NAMES)
+    employees = str(rng.choice([4, 6, 8, 12, 15, 22, 35, 48]))
+    issued = f"{rng.randint(1, 28):02d}/{rng.randint(1, 12):02d}/{rng.choice([2025, 2026])}"
+    ref = f"FS-{rng.randint(100, 999)}/{issued[-4:]}"
+    extra = dict(fax=fax, email=email, website=website, employees=employees, issued=issued, ref=ref)
+
     if lang == "fr":
         act = ACTIVITIES[i_act][0]
         name = f"{PREFIXES[i_pre][0]} {act} {ROOTS[i_root][0]} {LEGAL_FORMS[i_form][0]}"
         line2 = f"{postcode} {city_fr}"
         return Record("fr", name, matricule, shown, line1_fr, line2, f"{line1_fr}, {line2}",
-                      phone, rne, f"{capital} TND", created, act)
+                      phone, rne, f"{capital} TND", created, act, legal_form=LEGAL_FORMS[i_form][0],
+                      city=city_fr, manager=f"{first[0]} {last[0]}", **extra)
 
     _, act_in_name, act = ACTIVITIES[i_act]
     name = f"{PREFIXES[i_pre][1]} {ROOTS[i_root][1]} {act_in_name} {LEGAL_FORMS[i_form][1]}"
     line2 = f"{city_ar} {postcode}"
     return Record("ar", name, matricule, shown, line1_ar, line2, f"{line1_ar}، {line2}",
-                  phone, rne, f"{capital} دينار", created, act)
+                  phone, rne, f"{capital} دينار", created, act, legal_form=LEGAL_FORMS[i_form][1],
+                  city=city_ar, manager=f"{first[1]} {last[1]}", **extra)
