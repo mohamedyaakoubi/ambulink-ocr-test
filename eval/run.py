@@ -37,7 +37,7 @@ from .score import FIELDS, score_row, summarise
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGES = ["numpy", "opencv-contrib-python", "pytesseract", "playwright", "augraphy", "paddlepaddle", "paddlepaddle-gpu",
-            "paddleocr", "liteparse", "google-genai"]
+            "paddleocr", "paddlex", "openai", "liteparse", "google-genai"]
 GROUPS = ["lang", "condition", "layout", "decor.stamp_overlaps_text", "decor.watermark", "decor.pattern",
           "matricule_ltr_isolated"]
 
