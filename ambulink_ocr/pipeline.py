@@ -56,8 +56,11 @@ def run(path: str | Path, engine, lang: str | None = None) -> dict:
         page = engine.read(scaled, lang)
         fields = extract(page)
         notes = page.notes + [f"flattened={flattened}", f"scale={scale:.2f}"]
+        ocr_lines = [{"text": l.text, "alt": l.alt, "conf": round(l.conf, 3), "box": list(l.box)} for l in page.lines]
     out = {"image": str(path), "engine": engine.name, "lang": lang, "lang_detected": detected}
     out.update(to_json(fields))
+    if not getattr(engine, "reads_fields", False):
+        out["ocr_lines"] = ocr_lines  # the intermediate result, kept so every error can be traced
     out["seconds"] = round(time.perf_counter() - t0, 2)
     out["notes"] = notes
     return out
