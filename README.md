@@ -22,10 +22,11 @@
 > photos. French is close to usable; Arabic names and addresses are the open problem. The 64 unit tests
 > pass, and the Docker image was built and checked.
 
-**The two requested sheets, read by the pipeline.** Each box marks where a field sits on the page; the
-verdict is above each sheet.
+**The two requested sheets, read by the pipeline.** Above each sheet: what the pipeline returned for
+each field, right or wrong. On the sheet: where each field sits. The Arabic address came back with two
+words glued into one.
 
-<img src="docs/img/hero.jpg" alt="The French and the Arabic company sheet side by side. On each, a blue box marks the company name, an orange box the matricule fiscal and a green box the address. Above the French sheet: 3 of 3 fields right. Above the Arabic sheet: 2 of 3 right, the address lost a line break.">
+<img src="docs/img/hero.jpg" alt="The French and the Arabic company sheet side by side. Above the French sheet: 3 of 3 fields right, with the returned company name, matricule fiscal and address. Above the Arabic sheet: 2 of 3 fields right; the returned address is marked wrong, with the glued word highlighted and the note: two words joined. On each sheet, a blue box marks the company name, an orange box the matricule fiscal and a green box the address">
 
 ## Why two sheets were not enough
 
