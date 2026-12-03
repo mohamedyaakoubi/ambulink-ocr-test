@@ -66,6 +66,35 @@ for what is reachable: it is not proposed, because the documents would leave the
   <img src="docs/img/results-light.png" alt="Bar chart of sheets with all three fields right on the test set, French and Arabic out of 48 each: PaddleOCR-VL-1.8 41 and 17; routed 38 and 17; PaddleOCR 37 and 3; OCRia-nano-1 26 and 0; Tesseract line mode 23 and 0; Tesseract page mode 17 and 0; Gemini 3.8 Flash, cloud reference, 48 and 48.">
 </picture>
 
+### Results by environment
+
+**Sheets with all three fields right, per environment.** Clean, scanned and photographed: 32 test sheets
+each (16 French, 16 Arabic). Real phone photos: 68 photos of sheets on a screen (26 French, 42 Arabic).
+
+| Engine | Clean | Scanned | Photographed | Real phone photos |
+|---|---|---|---|---|
+| **PaddleOCR-VL-1.8** | **23/32** | **17/32** | **18/32** | **13/68** |
+| Routed (PaddleOCR for French, VL-1.8 for Arabic) | 24/32 | 16/32 | 15/32 | 7/68 |
+| PaddleOCR | 18/32 | 11/32 | 11/32 | 5/68 |
+| OCRia-nano-1 | 13/32 | 5/32 | 8/32 | 0/68 |
+| Tesseract, line mode | 13/32 | 2/32 | 8/32 | not run |
+| Tesseract, page mode | 7/32 | 5/32 | 5/32 | not run |
+| Gemini 3.8 Flash (cloud reference) | 32/32 | 32/32 | 32/32 | not run |
+
+**PaddleOCR-VL-1.8, field by field, per environment:**
+
+| Field | Clean | Scanned | Photographed | Real phone photos |
+|---|---|---|---|---|
+| Company name | 28/32 | 27/32 | 26/32 | 39/68 |
+| Matricule fiscal | 32/32 | 30/32 | 32/32 | 54/68 |
+| Address | 25/32 | 18/32 | 20/32 | 15/68 |
+
+- Scans and simulated photos cost the main engine 5 to 6 sheets of 32 against clean pages; the address is
+  the field that suffers most.
+- The real phone photos are much harder than the simulated ones: blur, glare and a screen's pixels. The
+  matricule still comes through on 54 of 68; the address on 15.
+- Tesseract and Gemini were not run on the real photos.
+
 <details>
 <summary><b>All test-set tables</b>: every field, the strict and legal-form scores, by language and condition</summary>
 
