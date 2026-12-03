@@ -1,0 +1,650 @@
+{
+  "image": "samples/fiche_fr.png",
+  "engine": "paddle",
+  "lang": "fr",
+  "lang_detected": "fr",
+  "result": {
+    "company_name": "Ets Assistance Médicale El Baraka SARL",
+    "matricule_fiscal": "8966454/L/D/M/000",
+    "address": "175, Avenue Hédi Chaker, 3011 Sakiet Eddaier"
+  },
+  "details": {
+    "company_name": {
+      "value": "Ets Assistance Médicale El Baraka SARL",
+      "confidence": 0.9997652769088745,
+      "needs_review": false,
+      "source": "label",
+      "format_valid": null,
+      "raw_value": "Ets Assistance Médicale El Baraka SARL"
+    },
+    "matricule_fiscal": {
+      "value": "8966454/L/D/M/000",
+      "confidence": 0.9993361234664917,
+      "needs_review": false,
+      "source": "label",
+      "format_valid": true,
+      "raw_value": "8966454/L D M/000"
+    },
+    "address": {
+      "value": "175, Avenue Hédi Chaker, 3011 Sakiet Eddaier",
+      "confidence": 0.9924870729446411,
+      "needs_review": false,
+      "source": "label",
+      "format_valid": null,
+      "raw_value": "175, Avenue Hédi Chaker, 3011 Sakiet Eddaier"
+    }
+  },
+  "ocr_lines": [
+    {
+      "text": "Réf. : FS-338/2026",
+      "alt": "",
+      "conf": 0.992,
+      "box": [
+        1176,
+        100,
+        1365,
+        127
+      ]
+    },
+    {
+      "text": "FICHE SIGNALÉTIQUE DE L'ENTREPRISE",
+      "alt": "",
+      "conf": 0.991,
+      "box": [
+        410,
+        131,
+        1064,
+        169
+      ]
+    },
+    {
+      "text": "Version : 1.3",
+      "alt": "",
+      "conf": 0.997,
+      "box": [
+        1174,
+        135,
+        1303,
+        166
+      ]
+    },
+    {
+      "text": "AM",
+      "alt": "",
+      "conf": 1.0,
+      "box": [
+        164,
+        137,
+        246,
+        189
+      ]
+    },
+    {
+      "text": "Date : 03/04/2026",
+      "alt": "",
+      "conf": 0.966,
+      "box": [
+        1175,
+        171,
+        1364,
+        202
+      ]
+    },
+    {
+      "text": "Document interne",
+      "alt": "",
+      "conf": 1.0,
+      "box": [
+        651,
+        183,
+        824,
+        208
+      ]
+    },
+    {
+      "text": "Page 1/1",
+      "alt": "",
+      "conf": 1.0,
+      "box": [
+        1174,
+        206,
+        1270,
+        238
+      ]
+    },
+    {
+      "text": "1. IDENTIFICATION DE L'ENTREPRISE",
+      "alt": "",
+      "conf": 0.999,
+      "box": [
+        109,
+        305,
+        587,
+        333
+      ]
+    },
+    {
+      "text": "Dénomination",
+      "alt": "",
+      "conf": 1.0,
+      "box": [
+        106,
+        368,
+        282,
+        395
+      ]
+    },
+    {
+      "text": "Ets Assistance Médicale El Baraka SARL",
+      "alt": "",
+      "conf": 1.0,
+      "box": [
+        374,
+        369,
+        856,
+        393
+      ]
+    },
+    {
+      "text": "sociale",
+      "alt": "",
+      "conf": 1.0,
+      "box": [
+        102,
+        398,
+        195,
+        432
+      ]
+    },
+    {
+      "text": " SA SARL☐ SUARL",
+      "alt": "",
+      "conf": 0.891,
+      "box": [
+        371,
+        457,
+        724,
+        491
+      ]
+    },
+    {
+      "text": "Forme juridique",
+      "alt": "",
+      "conf": 1.0,
+      "box": [
+        105,
+        461,
+        301,
+        492
+      ]
+    },
+    {
+      "text": "2. COORDONNÉES",
+      "alt": "",
+      "conf": 0.999,
+      "box": [
+        106,
+        550,
+        347,
+        585
+      ]
+    },
+    {
+      "text": "175, Avenue Hédi Chaker",
+      "alt": "",
+      "conf": 0.985,
+      "box": [
+        373,
+        614,
+        689,
+        647
+      ]
+    },
+    {
+      "text": "Adresse du siège",
+      "alt": "",
+      "conf": 1.0,
+      "box": [
+        105,
+        616,
+        312,
+        649
+      ]
+    },
+    {
+      "text": "3011 Sakiet Eddaier",
+      "alt": "",
+      "conf": 1.0,
+      "box": [
+        372,
+        652,
+        621,
+        684
+      ]
+    },
+    {
+      "text": "Tél.",
+      "alt": "",
+      "conf": 1.0,
+      "box": [
+        102,
+        716,
+        156,
+        751
+      ]
+    },
+    {
+      "text": "Fax",
+      "alt": "",
+      "conf": 1.0,
+      "box": [
+        838,
+        717,
+        893,
+        750
+      ]
+    },
+    {
+      "text": "+216 98 893 576",
+      "alt": "",
+      "conf": 1.0,
+      "box": [
+        375,
+        719,
+        587,
+        746
+      ]
+    },
+    {
+      "text": "+216 98 542 484",
+      "alt": "",
+      "conf": 1.0,
+      "box": [
+        1111,
+        719,
+        1321,
+        746
+      ]
+    },
+    {
+      "text": "Courriel",
+      "alt": "",
+      "conf": 1.0,
+      "box": [
+        104,
+        781,
+        208,
+        813
+      ]
+    },
+    {
+      "text": "Site web",
+      "alt": "",
+      "conf": 1.0,
+      "box": [
+        840,
+        782,
+        950,
+        813
+      ]
+    },
+    {
+      "text": "direction@assistance-medicale-",
+      "alt": "",
+      "conf": 1.0,
+      "box": [
+        373,
+        783,
+        768,
+        810
+      ]
+    },
+    {
+      "text": "www.assistance-medicale-",
+      "alt": "",
+      "conf": 1.0,
+      "box": [
+        1107,
+        783,
+        1434,
+        811
+      ]
+    },
+    {
+      "text": "elbaraka.tn",
+      "alt": "",
+      "conf": 1.0,
+      "box": [
+        1107,
+        817,
+        1249,
+        848
+      ]
+    },
+    {
+      "text": "elbaraka.tn",
+      "alt": "",
+      "conf": 1.0,
+      "box": [
+        373,
+        819,
+        512,
+        847
+      ]
+    },
+    {
+      "text": "3. INFORMATIONS JURIDIQUES ET FISCALES",
+      "alt": "",
+      "conf": 1.0,
+      "box": [
+        109,
+        915,
+        680,
+        943
+      ]
+    },
+    {
+      "text": "Capital social",
+      "alt": "",
+      "conf": 1.0,
+      "box": [
+        105,
+        973,
+        269,
+        1010
+      ]
+    },
+    {
+      "text": "20 000 TND",
+      "alt": "",
+      "conf": 0.987,
+      "box": [
+        372,
+        975,
+        525,
+        1006
+      ]
+    },
+    {
+      "text": "12/04/2011",
+      "alt": "",
+      "conf": 1.0,
+      "box": [
+        1174,
+        975,
+        1317,
+        1007
+      ]
+    },
+    {
+      "text": "Date de création",
+      "alt": "",
+      "conf": 1.0,
+      "box": [
+        905,
+        977,
+        1108,
+        1007
+      ]
+    },
+    {
+      "text": "7287232P",
+      "alt": "",
+      "conf": 1.0,
+      "box": [
+        1171,
+        1037,
+        1299,
+        1069
+      ]
+    },
+    {
+      "text": "8966454/L D M/000",
+      "alt": "",
+      "conf": 0.999,
+      "box": [
+        372,
+        1038,
+        625,
+        1071
+      ]
+    },
+    {
+      "text": "M.F.",
+      "alt": "",
+      "conf": 1.0,
+      "box": [
+        103,
+        1040,
+        163,
+        1071
+      ]
+    },
+    {
+      "text": "Identifiant unique",
+      "alt": "",
+      "conf": 1.0,
+      "box": [
+        905,
+        1041,
+        1126,
+        1071
+      ]
+    },
+    {
+      "text": "(RNE)",
+      "alt": "",
+      "conf": 1.0,
+      "box": [
+        906,
+        1076,
+        980,
+        1106
+      ]
+    },
+    {
+      "text": "4. ACTIVITÉ ET DIRECTION",
+      "alt": "",
+      "conf": 1.0,
+      "box": [
+        109,
+        1167,
+        453,
+        1194
+      ]
+    },
+    {
+      "text": "Activité",
+      "alt": "",
+      "conf": 1.0,
+      "box": [
+        103,
+        1223,
+        206,
+        1258
+      ]
+    },
+    {
+      "text": "Assistance Médicale",
+      "alt": "",
+      "conf": 1.0,
+      "box": [
+        372,
+        1225,
+        624,
+        1256
+      ]
+    },
+    {
+      "text": "35",
+      "alt": "",
+      "conf": 1.0,
+      "box": [
+        1268,
+        1283,
+        1314,
+        1324
+      ]
+    },
+    {
+      "text": "Gérant",
+      "alt": "",
+      "conf": 1.0,
+      "box": [
+        103,
+        1287,
+        197,
+        1323
+      ]
+    },
+    {
+      "text": "Karim Jaziri",
+      "alt": "",
+      "conf": 1.0,
+      "box": [
+        371,
+        1287,
+        518,
+        1320
+      ]
+    },
+    {
+      "text": "Effectif",
+      "alt": "",
+      "conf": 1.0,
+      "box": [
+        1005,
+        1288,
+        1101,
+        1321
+      ]
+    },
+    {
+      "text": "Fait à Sakiet Eddaier, le 03/04/2026",
+      "alt": "",
+      "conf": 0.991,
+      "box": [
+        88,
+        1378,
+        526,
+        1408
+      ]
+    },
+    {
+      "text": "Cachet et signature",
+      "alt": "",
+      "conf": 1.0,
+      "box": [
+        88,
+        1428,
+        298,
+        1458
+      ]
+    },
+    {
+      "text": "Médicale",
+      "alt": "",
+      "conf": 1.0,
+      "box": [
+        997,
+        1442,
+        1156,
+        1533
+      ]
+    },
+    {
+      "text": "istance",
+      "alt": "",
+      "conf": 1.0,
+      "box": [
+        907,
+        1463,
+        1024,
+        1577
+      ]
+    },
+    {
+      "text": "E",
+      "alt": "",
+      "conf": 0.974,
+      "box": [
+        1129,
+        1503,
+        1171,
+        1547
+      ]
+    },
+    {
+      "text": "Baraka",
+      "alt": "",
+      "conf": 1.0,
+      "box": [
+        1149,
+        1537,
+        1194,
+        1655
+      ]
+    },
+    {
+      "text": "CACHET",
+      "alt": "",
+      "conf": 1.0,
+      "box": [
+        975,
+        1541,
+        1140,
+        1620
+      ]
+    },
+    {
+      "text": "Sakiet Eddaier",
+      "alt": "",
+      "conf": 0.984,
+      "box": [
+        953,
+        1587,
+        1138,
+        1663
+      ]
+    },
+    {
+      "text": "SARL",
+      "alt": "",
+      "conf": 0.751,
+      "box": [
+        1099,
+        1635,
+        1190,
+        1732
+      ]
+    },
+    {
+      "text": "Page 1/1",
+      "alt": "",
+      "conf": 1.0,
+      "box": [
+        1410,
+        2163,
+        1501,
+        2195
+      ]
+    },
+    {
+      "text": "Document fictif établi pour un test technique. Aucune valeur juridique.",
+      "alt": "",
+      "conf": 1.0,
+      "box": [
+        87,
+        2165,
+        717,
+        2192
+      ]
+    }
+  ],
+  "seconds": 116.03,
+  "notes": [
+    "flattened=False",
+    "scale=1.00",
+    "inverted_share=0.00"
+  ]
+}
