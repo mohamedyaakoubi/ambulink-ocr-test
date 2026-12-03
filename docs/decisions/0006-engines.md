@@ -17,3 +17,21 @@ Four engines read the same set, with the same field extractor:
 Named in the topic. It needs labelled training documents and a GPU to fine-tune; for three labelled
 fields it adds cost and no accuracy. It becomes useful for many document types with varied layouts
 (the real PFE: vehicle cards, insurance, licences).
+
+## Update, 2026-12-03: the proposed solution is local; Gemini is a reference row only
+The topic asks for local OCR or vision-language models: documents should not leave the company's
+servers, and a cloud model costs money on every page. Gemini stays in the tables only as a labelled
+reference ("cloud, not proposed"), to show how far the local pipeline is from the best available
+reading. Its accuracy is measured; its cost per page is not stated until checked on Google's price page.
+
+## Update, 2026-12-03: PaddleOCR-VL 1.6 added (engine 5)
+The classic engines fail on Arabic names and addresses even on clean prints (PaddleOCR dev run
+`runs/20261203-053617_paddle_dev`: Arabic clean, all three fields right on 0 of 24). PaddleOCR-VL 1.6,
+a 0.9B document VLM under Apache 2.0, read the Arabic showcase sheet's name (with its legal form) and
+address exactly (E07). It takes minutes per page on this laptop's CPU and seconds on a GPU server, so it
+is the quality option for production on a GPU; on crops of single fields it read worse (E08), so it is
+used on whole pages only.
+
+### What this does not prove
+E07 was two pages. Its scores on the held-out set are in the README, on the images it could read in
+the time available.
