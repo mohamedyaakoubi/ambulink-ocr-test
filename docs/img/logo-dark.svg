@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 140" width="120" height="140" role="img" aria-labelledby="t">
-  <title id="t">A company sheet with its three fields marked</title>
-  <path d="M22 10 H80 L102 32 V130 H22 Z" fill="none" stroke="#e6edf3" stroke-width="6" stroke-linejoin="round"/>
-  <path d="M80 10 V32 H102" fill="none" stroke="#e6edf3" stroke-width="6" stroke-linejoin="round"/>
-  <rect x="35" y="50" width="54" height="11" fill="#338ced"/>
-  <rect x="35" y="74" width="40" height="11" fill="#e76624"/>
-  <rect x="49" y="98" width="40" height="11" fill="#00a888"/>
-</svg>
