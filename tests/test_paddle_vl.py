@@ -20,3 +20,14 @@ def test_arabic_table_cells_become_label_and_value_on_one_row():
     assert f["company_name"].value == "شركة قرقنة للخدمات الصحية ش.ش.و.ذ.م.م"
     assert f["address"].value == "166 نهج أبو القاسم الشابي، تونس 1000"
     assert f["matricule_fiscal"].value == "0686589/V/P/M/000"
+
+
+def test_engine_names_pin_their_model_version(monkeypatch):
+    # PaddleOCR 3.8 made v1.8 its default: "paddle-vl" must keep meaning 1.6, the model of E07 and E09.
+    from ambulink_ocr.engines import get_engine
+    from ambulink_ocr.engines.paddle_vl import server_url
+
+    assert get_engine("paddle-vl").version == "v1.6"
+    assert get_engine("paddle-vl-1.8").version == "v1.8"
+    monkeypatch.setenv("AMBULINK_VL_SERVER", "http://127.0.0.1:9999/v1")
+    assert server_url() == "http://127.0.0.1:9999/v1"

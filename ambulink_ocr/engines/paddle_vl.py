@@ -1,4 +1,4 @@
-"""PaddleOCR-VL 1.6 (0.9B document vision-language model, Apache 2.0), read on whole pages.
+"""PaddleOCR-VL 1.6 and 1.8 (0.9B document vision-language models, Apache 2.0), read on whole pages.
 
 It reads Arabic far better than the classic engines (experiment E07: exact company name with its legal
 form, exact address) but takes minutes per page on a laptop CPU; on a GPU server it takes seconds.
@@ -12,7 +12,8 @@ turned into the same lines-with-boxes the extractor reads:
 The model gives no confidence per line; lines get 0.9, so needs_review comes only from the format checks
 and empty fields. That is a weakness of this engine, stated in the README.
 
-Setup beyond requirements.txt: `pip install "paddlex[ocr]==3.7.2" sentencepiece==0.2.0` (E07).
+Setup beyond requirements.txt: `pip install "paddleocr[doc-parser]==3.8.0"` and `sentencepiece==0.2.0` (E07).
+"paddle-vl-1.8" also needs llama-server from llama.cpp started with the official GGUF files (E13).
 """
 
 from __future__ import annotations
@@ -99,26 +100,54 @@ def blocks_to_lines(blocks) -> list[Line]:
     return lines
 
 
+SERVER_MODEL = "PaddleOCR-VL-1.8-0.9B"  # the --alias given to llama-server
+
+
+def server_url() -> str:
+    """OpenAI-compatible address of the llama-server holding PaddleOCR-VL-1.8, from AMBULINK_VL_SERVER."""
+    return os.environ.get("AMBULINK_VL_SERVER", "http://127.0.0.1:8250/v1")
+
+
 class PaddleVLEngine:
-    name = "paddle-vl"
+    """"paddle-vl": PaddleOCR-VL 1.6 run by Paddle itself (E07, E09; does not fit a 4 GB GPU, E12).
+    "paddle-vl-1.8": PaddleOCR-VL-1.8 through a local llama-server (official GGUF files), with the
+    PP-DocLayoutV4 layout model run by Paddle on AMBULINK_DEVICE."""
+
     scale_text = False
 
-    def __init__(self):
+    def __init__(self, name: str = "paddle-vl"):
         os.environ.setdefault("PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK", "True")
+        self.name = name
+        self.version = "v1.8" if name == "paddle-vl-1.8" else "v1.6"  # PaddleOCR 3.8 defaults to v1.8
         self._vl = None
 
     def available(self) -> tuple[bool, str]:
         try:
             from importlib import metadata
             from paddleocr import PaddleOCRVL  # noqa: F401
-            return True, f"paddleocr {metadata.version('paddleocr')}, PaddleOCR-VL 1.6 on {paddle_device()}"
+            info = f"paddleocr {metadata.version('paddleocr')}, PaddleOCR-VL {self.version}, layout on {paddle_device()}"
         except Exception as e:
             return False, f"PaddleOCR-VL unavailable: {e}"
+        if self.version == "v1.6":
+            return True, info
+        import urllib.request
+        health = server_url().rsplit("/v1", 1)[0] + "/health"
+        try:
+            with urllib.request.urlopen(health, timeout=5) as r:
+                ok = b'"ok"' in r.read()
+        except OSError as e:
+            return False, f"llama-server not reachable at {health}: {e}"
+        return ok, f"{info}, recognition by llama-server at {server_url()} ({SERVER_MODEL})"
 
     def _get(self):
         if self._vl is None:
             from paddleocr import PaddleOCRVL
-            self._vl = PaddleOCRVL(device=paddle_device(), use_doc_orientation_classify=False, use_doc_unwarping=False)
+            kwargs = {}
+            if self.version == "v1.8":
+                kwargs = {"vl_rec_backend": "llama-cpp-server", "vl_rec_server_url": server_url(),
+                          "vl_rec_api_model_name": SERVER_MODEL}
+            self._vl = PaddleOCRVL(pipeline_version=self.version, device=paddle_device(),
+                                   use_doc_orientation_classify=False, use_doc_unwarping=False, **kwargs)
         return self._vl
 
     def read(self, image, lang: str) -> OcrPage:
