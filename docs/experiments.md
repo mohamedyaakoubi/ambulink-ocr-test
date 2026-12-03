@@ -98,6 +98,29 @@ was seen, and what was decided. Measured runs of the full pipeline also write a 
   fields the review check flags, on a crop of that field (experiment E08).
 - **Not proved.** Two pages, loaded CPU; no GPU timing.
 
+## E06, 2026-12-03 05:40-05:50: Gemini's 504 on fr_021_clean is an endless escape loop
+
+- **Seen.** With the 60 s limit from E05, fr_021_clean failed 4 of 4 attempts with 504
+  DEADLINE_EXCEEDED. With the answer capped at 1,024 tokens, it stopped at MAX_TOKENS after 9 s instead.
+- **Question.** What does the model write on this image, and what stops it?
+- **Script.** `experiments/e06_gemini_json_loop.py` asks for the same image three ways (Gemini 3.8 Flash
+  on Vertex AI, google-genai 3.7.0, 1,024-token cap) and prints the finish reason and the answer.
+- **Seen:**
+
+  | Request | Time | Finish | Output tokens | Answer |
+  |---|---|---|---|---|
+  | strict JSON schema | 7 s | MAX_TOKENS | 1,009 | `"Centre Services de Sant\u0000000…`, zeros up to the cap |
+  | JSON, no schema | 2 s | STOP | 88 | the three fields right |
+  | strict schema + "write accented and Arabic letters as themselves, never as backslash-u escapes" | 2 s | STOP | 102 | the three fields right |
+
+- **Conclusion.** The company name contains "Santé". In strict schema mode the model began the accent as
+  a `\u` escape and then repeated `0` until the token cap or the server deadline.
+- **Changed** (`3569d4d`): the prompt rule above; a 1,024-token cap on every answer; an answer that
+  stops at MAX_TOKENS is recorded with empty fields flagged `model-cut-off`, never parsed.
+- **Checked.** The dev run made after the change, `runs/20261203-054515_gemini_dev` (commit `3569d4d`):
+  0 answers cut off in 144 calls, fr_021_clean right on all three fields, 2 failed attempts that were
+  connection errors (`ConnectTimeout`, `ConnectError`), no 429.
+
 ## E05, 2026-12-03 05:17-05:35: why the Gemini dev run froze (not rate limiting)
 
 - **Seen.** `python -m eval.run --engine gemini --split dev` printed image 63 at 05:16:59, then nothing
@@ -114,6 +137,11 @@ was seen, and what was decided. Measured runs of the full pipeline also write a 
 - **Changed.** Each request now has a 60 s time limit (`366d827`), and every failed attempt (status
   code, error type, message, wait) is written into the run manifest under `usage.failed_attempts`
   (`59c8299`). From the next run on, rate limiting would show as counted 429s.
+- **Correction, 2026-12-03, after E06.** The conclusion above is wrong about the cause. The image after
+  number 63 in the dev order is fr_021_clean. With the 60 s limit, that image failed 4 of 4 attempts with
+  504 DEADLINE_EXCEEDED, and E06 showed that in strict JSON mode the model writes an endless escape
+  sequence on it. So the six-minute silence was the model writing without end while the client, with no
+  time limit, kept waiting: not a stalled connection. Still true: no 429 was seen in any Gemini run.
 
 ## E04, 2026-12-03 05:05-05:30: language detection failed on a quarter of the dev set
 
