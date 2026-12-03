@@ -27,11 +27,12 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
+from .text_norm import clean
+
 KEY_LETTERS = "ABCDEFGHJKLMNPQRSTVWXYZ"  # capitals except I, O, U
 VAT_CODES = "APBDN"
 CATEGORY_CODES = "MPNCE"
 
-_ARABIC_INDIC = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789")
 # Characters OCR often reads in place of a digit, and in place of a letter.
 _TO_DIGIT = str.maketrans({"O": "0", "o": "0", "Q": "0", "D": "0", "I": "1", "l": "1", "|": "1",
                            "Z": "2", "S": "5", "B": "8", "G": "6"})
@@ -77,7 +78,7 @@ def _is_number(tok: str, length: int) -> bool:
 def _split_tokens(text: str) -> list[str]:
     """Alphanumeric runs, with glued forms such as 1234567K or 1234567KAM000 cut into parts."""
     out: list[str] = []
-    for tok in _TOKEN.findall(text.translate(_ARABIC_INDIC)):
+    for tok in _TOKEN.findall(clean(text)):
         m = _COMPACT.match(tok)
         if m and len(tok) > 7:
             out.append(m.group(1))
