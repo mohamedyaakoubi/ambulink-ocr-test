@@ -1,6 +1,6 @@
 # core
 numpy
-opencv-python-headless
+opencv-contrib-python==4.10.0.84   # the version PaddleOCR 3.7 requires; one OpenCV package only
 pillow
 pytesseract
 playwright
