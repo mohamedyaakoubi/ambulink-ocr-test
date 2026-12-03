@@ -16,6 +16,7 @@ TRUTH = "1234567/K/A/M/000"
     "المعرف الجبائي: K/A/M/000/1234567",     # how an Arabic line displays it (bidi)
     "000/M/A/K/1234567",                      # full right-to-left reversal
     "1234567/K/A/M/0O0",                      # O read in place of one 0
+    "KA M/000/1234567",                       # OCRia output: one separator lost
 ])
 def test_parse_finds_the_matricule(text):
     assert canonical_or_none(text) == TRUTH

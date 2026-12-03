@@ -88,25 +88,25 @@ def _split_tokens(text: str) -> list[str]:
             out.extend(m.group(2))
             if m.group(3):
                 out.append(m.group(3))
-        elif len(tok) == 3 and tok.isalpha():
-            out.extend(tok)  # KAM -> K, A, M
+        elif len(tok) in (2, 3) and tok.isalpha():
+            out.extend(tok)  # KAM -> K, A, M; RD -> R, D (OCR drops some separators)
         else:
             out.append(tok)
     return out
 
 
-def _letters_next_to_branch(near: list[str]) -> tuple[str, str] | None:
-    """In the tokens around the number (number removed), find the branch and its 3 letters."""
+def _letters_next_to_branch(near: list[str]):
+    """In the tokens around the number (number removed), yield every (letters, branch) pair: a
+    3-digit token with three single characters before it, or after it (then flipped back)."""
     for i, tok in enumerate(near):
         if not _is_number(tok, 3):
             continue
         before = near[max(0, i - 3):i]
         after = near[i + 1:i + 4]
         if len(before) == 3 and all(len(t) == 1 for t in before):
-            return "".join(before), tok
+            yield "".join(before), tok
         if len(after) == 3 and all(len(t) == 1 for t in after):
-            return "".join(after)[::-1], tok  # reversed line: flip the letters back
-    return None
+            yield "".join(after)[::-1], tok  # reversed line: flip the letters back
 
 
 def parse(text: str) -> Matricule | None:
@@ -115,15 +115,13 @@ def parse(text: str) -> Matricule | None:
     for i, tok in enumerate(toks):
         if not _is_number(tok, 7):
             continue
-        near = toks[max(0, i - _WINDOW):i] + toks[i + 1:i + 1 + _WINDOW]
-        found = _letters_next_to_branch(near)
-        if not found:
-            continue
-        letters, branch = found
-        letters = letters.upper().translate(_TO_LETTER)
-        m = Matricule(_as_digits(tok), letters[0], letters[1], letters[2], _as_digits(branch))
-        if m.format_ok:
-            return m
+        # Tokens after the number first: that is the order of a correctly displayed matricule.
+        near = toks[i + 1:i + 1 + _WINDOW] + toks[max(0, i - _WINDOW):i]
+        for letters, branch in _letters_next_to_branch(near):
+            letters = letters.upper().translate(_TO_LETTER)
+            m = Matricule(_as_digits(tok), letters[0], letters[1], letters[2], _as_digits(branch))
+            if m.format_ok:  # the first candidate that passes the format check wins
+                return m
     return None
 
 
