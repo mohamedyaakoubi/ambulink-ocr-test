@@ -52,7 +52,10 @@ def run(path: str | Path, engine, lang: str | None = None) -> dict:
         notes = []
     else:
         flat, flattened = preprocess.flatten_page(img)
-        scaled, scale = preprocess.normalise_scale(flat)
+        if getattr(engine, "scale_text", True):
+            scaled, scale = preprocess.normalise_scale(flat)
+        else:
+            scaled, scale = flat, 1.0
         page = engine.read(scaled, lang)
         fields = extract(page)
         notes = page.notes + [f"flattened={flattened}", f"scale={scale:.2f}"]
