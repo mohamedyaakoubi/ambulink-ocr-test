@@ -4,7 +4,8 @@ the generated data, the real photos and the run folders.
     python scripts/make_figures.py
 
 Writes to docs/img/:
-- hero.jpg: the two requested sheets, with where each field sits. The values come from
+- hero.jpg: the two requested sheets. Above each, what the pipeline returned, field by field, right or
+  wrong against samples/truth.json, with the wrong words marked; on each sheet, where each field sits. The values come from
   PaddleOCR-VL-1.8 (samples/*.result.json), but its table cells carry estimated boxes (equal columns).
   So each box is drawn from the exact line boxes of PaddleOCR's text detector
   (samples/*.paddleocr.json): the lines beside the field's label, on the reading side, up to the next
@@ -25,6 +26,7 @@ a dark page), so a transparent chart could end up with dark text on a dark page.
 from __future__ import annotations
 
 import base64
+import html
 import json
 import sys
 from pathlib import Path
@@ -39,7 +41,7 @@ from ambulink_ocr.extract import LABELS, merge_words  # noqa: E402
 from ambulink_ocr.matricule import canonical_or_none  # noqa: E402
 from ambulink_ocr.text_norm import compare_key  # noqa: E402
 from eval.error_split import split_run  # noqa: E402
-from eval.score import FIELDS  # noqa: E402
+from eval.score import FIELDS, field_correct  # noqa: E402
 from generator.render import renderer  # noqa: E402
 
 OUT = ROOT / "docs" / "img"
@@ -159,13 +161,50 @@ def matricule_box(value: str, detected: list[dict]) -> list[int] | None:
     return hits[0] if hits else None
 
 
+def wrong_words(value: str, truth: str) -> tuple[list[str], str]:
+    """The words of a wrong value that are not in the truth, and a plain note on what happened."""
+    want = [compare_key(w) for w in truth.split() if compare_key(w)]
+    extra = [w for w in value.split() if compare_key(w) and compare_key(w) not in want]
+    for w in extra:
+        for a, b in zip(truth.split(), truth.split()[1:]):
+            if compare_key(w) == compare_key(a) + compare_key(b):
+                return extra, f"two words joined: {compare_key(a)} + {compare_key(b)}"
+    return extra, "not what the sheet says"
+
+
+def returned_panel(lang: str, pred: dict, truth: dict) -> tuple[str, list[str]]:
+    """Header and rows: what the pipeline returned for each field, right or wrong. Also the wrong fields."""
+    rows, wrong, right_n = "", [], 0
+    for i, f in enumerate(FIELDS, 1):
+        raw = pred["details"][f].get("raw_value") if f != "matricule_fiscal" else pred["result"][f]
+        ok = field_correct(f, raw, truth[f])
+        right_n += ok
+        shown = html.escape(pred["result"][f] or "")
+        note = ""
+        if not ok:
+            wrong.append(f)
+            extra, note = wrong_words(raw or "", truth[f])
+            for w in extra:
+                shown = shown.replace(html.escape(w), f"<mark>{html.escape(w)}</mark>")
+            note = f"<div class='why'>{html.escape(note)}</div>"
+        rtl = " dir='rtl'" if lang == "ar" and f != "matricule_fiscal" else ""
+        rows += (f"<tr><td class='f'><i style='border-color:var(--s{i})'></i>{f}</td>"
+                 f"<td class='v'><bdi{rtl}>{shown}</bdi>{note}</td>"
+                 f"<td class='st {'ok' if ok else 'no'}'>{'right' if ok else 'wrong'}</td></tr>")
+    name = {"fr": "French", "ar": "Arabic"}[lang]
+    kind = "ok" if right_n == len(FIELDS) else "part"
+    head = f"<div class='verdict {kind}'>{name} sheet: {right_n} of {len(FIELDS)} fields right</div>"
+    return (f"<div class='panel'>{head}<div class='cap'>What the pipeline returned</div>"
+            f"<table>{rows}</table></div>"), wrong
+
+
 def hero_html() -> str:
     t = THEMES["light"]
     width = 560
-    # The verdict sits above each sheet as a highlighted label, where a reader looks first. Tints are
-    # GitHub's accent and attention backgrounds; their text passes 11:1 contrast.
-    verdicts = {"fr": ("French sheet: 3 of 3 fields right", "ok"),
-                "ar": ("Arabic sheet: 2 of 3 right. The address lost a line break", "part")}
+    # The verdict and the returned values sit above each sheet, where a reader looks first: the boxes on
+    # the sheet show where a field is, not whether it was read right. Tints are GitHub's accent and
+    # attention backgrounds; their text passes 11:1 contrast.
+    truths = {r["id"]: r["truth"] for r in json.loads((ROOT / "samples/truth.json").read_text(encoding="utf-8"))}
     sheets = []
     for lang in ("fr", "ar"):
         pred = json.loads((ROOT / f"samples/fiche_{lang}.result.json").read_text(encoding="utf-8"))
@@ -174,6 +213,7 @@ def hero_html() -> str:
         w0, _ = Image.open(img).size
         h0 = CROP_HEIGHT  # the lower part of both sheets is blank
         k = width / w0
+        panel, wrong = returned_panel(lang, pred, truths[f"fiche_{lang}"])
         boxes = []
         for i, f in enumerate(FIELDS, 1):
             b = field_box(pred, f)
@@ -183,26 +223,34 @@ def hero_html() -> str:
                 b = located_box(f, b, detected, rtl=lang == "ar")
             if b:
                 x0, y0, x1, y1 = (round(v * k) for v in b)
+                tag = "<span class='flag'>wrong</span>" if f in wrong else ""
                 boxes.append(f"<div class='box' style='left:{x0 - 4}px;top:{y0 - 4}px;width:{x1 - x0}px;"
-                             f"height:{y1 - y0}px;border-color:var(--s{i})'></div>")
-        text, kind = verdicts[lang]
-        sheets.append(f"<figure><div class='verdict {kind}'>{text}</div>"
+                             f"height:{y1 - y0}px;border-color:var(--s{i})'>{tag}</div>")
+        sheets.append(f"<figure style='width:{width}px'>{panel}"
                       f"<div class='sheet' style='width:{width}px;height:{round(h0 * k)}px'>"
                       f"<img src='{data_uri(img)}' width='{width}'>{''.join(boxes)}</div></figure>")
-    key = "<b>Boxes:</b>" + "".join(f"<span><i style='border-color:var(--s{i})'></i>{f}</span>"
-                                    for i, f in enumerate(FIELDS, 1))
     css = (f"#fig{{background:#f6f8fa;color:{t['text']};padding:22px 26px 18px;"
            f"--s1:{t['s1']};--s2:{t['s2']};--s3:{t['s3']};}}"
            ".row{display:flex;gap:26px;} figure{margin:0;}"
            ".sheet{position:relative;border:1px solid #d0d7de;background:#fff;overflow:hidden;}"
            ".sheet img{display:block;} .box{position:absolute;border:4px solid;box-sizing:content-box;}"
-           ".verdict{display:inline-block;font-size:17px;font-weight:600;padding:7px 13px;margin-bottom:10px;border:1px solid;}"
+           ".panel{margin-bottom:12px;}"
+           ".verdict{display:inline-block;font-size:17px;font-weight:600;padding:7px 13px;border:1px solid;}"
            ".verdict.ok{background:#ddf4ff;color:#0a3069;border-color:#54aeff;}"
            ".verdict.part{background:#fff8c5;color:#4d2d00;border-color:#d4a72c;}"
-           ".key{display:flex;gap:22px;align-items:center;font-size:14.5px;margin-bottom:14px;}"
-           ".key span{font-family:Consolas,monospace;}"
-           ".key i{display:inline-block;width:16px;height:11px;border:3px solid;margin-right:7px;vertical-align:-2px;}")
-    return page(f"<div id='fig'><div class='key'>{key}</div><div class='row'>{''.join(sheets)}</div></div>", css)
+           f".cap{{font-size:13px;color:{t['muted']};margin:9px 0 4px;}}"
+           ".panel table{border-collapse:collapse;width:100%;font-size:14.5px;}"
+           ".panel td{padding:5px 8px;border-top:1px solid #d0d7de;vertical-align:top;}"
+           ".panel td.f{font-family:Consolas,monospace;font-size:13.5px;white-space:nowrap;width:170px;}"
+           ".panel td.f i{display:inline-block;width:14px;height:10px;border:3px solid;margin-right:7px;vertical-align:-2px;}"
+           ".panel td.v{font-size:15px;}"
+           ".panel td.st{font-weight:600;font-size:13.5px;width:52px;text-align:center;}"
+           ".panel td.st.ok{color:#0a3069;} .panel td.st.no{background:#fff8c5;color:#4d2d00;}"
+           "mark{background:#ffd8b5;color:#1f2328;padding:0 3px;border-bottom:2px solid #e16f24;}"
+           ".why{font-size:13px;color:#4d2d00;margin-top:3px;}"
+           ".flag{position:absolute;top:-25px;right:-4px;background:#fff8c5;color:#4d2d00;border:1px solid #d4a72c;"
+           "font-size:13px;font-weight:600;padding:1px 7px;}")
+    return page(f"<div id='fig'><div class='row'>{''.join(sheets)}</div></div>", css)
 
 
 # ---------- conditions: what the engines had to read ----------
