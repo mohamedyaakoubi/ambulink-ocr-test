@@ -28,6 +28,20 @@ was seen, and what was decided. Measured runs of the full pipeline also write a 
 
 ---
 
+## E08, 2026-12-03 06:45-06:55: PaddleOCR-VL on field crops (a cascade) does not work well
+
+- **Question.** E07 showed PaddleOCR-VL reads Arabic exactly but takes minutes per page. Is it fast and
+  right enough on a crop of one field, so it can re-read only flagged fields?
+- **Script.** `experiments/e08_vl_on_field_crops.py runs/20261203-053617_paddle_dev ar_001_clean
+  ar_002_scan ar_006_photo` (layout detection off; crops cut around PaddleOCR's value lines; CPU shared
+  with the Tesseract dev run). Log of the run kept outside the repo; results below.
+- **Seen.** Model start 87 s (cached). Crops took 14 to 31 s (one large crop 76 s). Readings were worse
+  than on whole pages: an address came back with its parts moved (`نهج المنجي سليم القيروان 165`), another
+  with numbers reordered (`4 طريق المطار كلم 6000 قابس`), one crop returned only a dash, and name crops
+  pulled in neighbouring text. One crop was also cut too tight (the `3100` fell outside it).
+- **Decided.** No cascade on crops. PaddleOCR-VL is used on whole pages, where E07 showed exact Arabic.
+- **Not proved.** Six crops; crop choice was rough.
+
 ## E07, 2026-12-03 05:50-06:20: PaddleOCR-VL 1.6 (local document VLM) on this laptop's CPU
 
 - **Why.** A local model that can read Arabic well, without cloud cost: the company asked for local
