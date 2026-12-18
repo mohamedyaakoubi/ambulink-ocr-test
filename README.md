@@ -328,15 +328,16 @@ Each one was found in a measured run or a logged experiment ([`docs/experiments.
    the sheets isolate other numbers.
 3. **The best local model did not fit the GPU at first.** Without bf16, Paddle loads PaddleOCR-VL in
    float32; forcing float16 spilled into RAM. llama.cpp with the official GGUF files solved it (E12,
-   E13). A memory guard now stops any run that spills.
+   E13). The E12 script now stops itself once 1 GiB has spilled.
 4. **A new model needs its extractor adjusted.** PaddleOCR-VL gives table cells boxes as wide as their
    column, writes the page's small icons as symbol characters before a value, and once wrote a name as a LaTeX formula. Three of
    the fixes, each replayed on every engine's saved output and kept only when nothing broke, took it from
    63 to 86 of 144 dev sheets; the fourth shows only in new runs (E14).
 5. **Word boxes in the wrong order.** PaddleOCR returns some Arabic labels as separate words, and a word a
    few pixels higher was never joined to its neighbour, so the label was missed (E16).
-6. **Language detection.** Script detection gave no answer on a quarter of the dev photos, which were
-   then read with French models (E04).
+6. **Language detection.** Script detection gave no answer on 36 of the 144 dev images, and they were
+   read with French models. That was wrong for the 15 Arabic photos among them. Detecting on the
+   flattened page and counting letters fixed it (E04).
 7. **Designed documents are harder than plain forms.** The "modern" design, with a dark side band and
    cards, scored lowest for every engine until dark regions were inverted and the band kept when a photo
    is flattened.

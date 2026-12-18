@@ -65,7 +65,8 @@ was seen, and what was decided. Measured runs of the full pipeline also write a 
 - **Error split on the test set** (`python -m eval.error_split`), PaddleOCR-VL-1.8: Arabic names 36 right,
   8 extraction-side, 4 reading; Arabic addresses 21 right, 11 extraction-side, 16 reading. PaddleOCR:
   Arabic names 39 and addresses 43 reading errors of 48.
-- **GPU memory events, read by the spill guard** (stops a run past 1,100 MiB of shared memory):
+- **GPU memory events, read by the spill guard** (a local watcher, not in this repository, that stops a
+  run past 1,100 MiB of shared memory):
   - routed: the card peaked at 3,868 MiB with PaddleOCR's French models, the layout model and
     llama-server, no spill;
   - PaddleOCR alone on the test set, GPU: stopped twice, once beside llama-server (1,823 MiB spilled when
@@ -349,6 +350,9 @@ was seen, and what was decided. Measured runs of the full pipeline also write a 
   0.9 s per image; the one miss is a French photo taken for Arabic.
 - **Consequence.** The two runs above are kept as the "before" evidence; every engine is run again
   on dev with the fix.
+- **Correction, 2026-12-18.** "Failed entirely" above is too strong. On the 15 Arabic photos with no
+  answer, both runs still read 8 of 15 tax IDs, which are in Latin script. Names: 0 of 15 in both.
+  Addresses: 1 (OCRia) and 0 (Tesseract).
 
 ## E03, 2026-12-03 04:15-04:21: first OCRia-nano-1 runs, and three extractor bugs they exposed
 
