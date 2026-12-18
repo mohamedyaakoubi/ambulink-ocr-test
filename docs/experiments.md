@@ -291,6 +291,10 @@ was seen, and what was decided. Measured runs of the full pipeline also write a 
 - **Decided.** Too slow on this CPU for the whole set today. Next: use it only as a second reader on the
   fields the review check flags, on a crop of that field (experiment E08).
 - **Not proved.** Two pages, loaded CPU; no GPU timing.
+- **Correction, 2026-12-18.** PaddlePaddle does not pin protobuf 6. Versions 3.2.0 and 3.2.2 ask for
+  `protobuf>=3.20.2` with no upper limit (PyPI, read 2026-12-18). sentencepiece 0.2.3 was built for
+  protobuf 7.36.1 and this environment had 6.33.4. PaddleX 3.7.2 asked for any sentencepiece; 3.8.0 asks
+  for one below 0.2.3. A newer protobuf was not tried.
 
 ## E06, 2026-12-03 05:40-05:50: Gemini's 504 on fr_021_clean is an endless escape loop
 

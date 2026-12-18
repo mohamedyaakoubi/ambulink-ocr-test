@@ -2,7 +2,7 @@
 CPU, how long does a page take, and does it read our Arabic and French sheets?
 
 Setup it needed beyond requirements.txt: `pip install "paddlex[ocr]==3.7.2"`, then
-`pip install sentencepiece==0.2.0` (0.2.3 was built for protobuf 7 and PaddlePaddle 3.2 pins protobuf 6).
+`pip install sentencepiece==0.2.0` (0.2.3 was built for protobuf 7; this environment had protobuf 6).
 Run from the repo root:  python experiments/e07_paddleocr_vl_feasibility.py [image ...]
 """
 import os
