@@ -22,5 +22,6 @@ Line mode beat page mode on every set, sheets with all three fields right: dev 2
 (`runs/20261203-092718_tesseract-lines_dev`, `runs/20261203-091956_tesseract-page_dev`), test 23 against 17
 of 96 (`runs/20261203-115726_tesseract-lines_test`, `runs/20261203-115227_tesseract-page_test`). It stays
 the Tesseract mode. Both read no Arabic sheet fully right, and line mode is slow on noisy scans: it starts
-one Tesseract call per piece its line finder cuts, so fr_015_scan took over 1,100 s and ar_031_scan over
-20 minutes. Tesseract is a baseline here; the main engine is PaddleOCR-VL-1.8 (decision 0009).
+one Tesseract call per piece its line finder cuts, so fr_015_scan took over 1,100 s on dev and fr_028_scan
+808 s on test (corrected 2026-12-18 from the run files: this text first said ar_031_scan took over 20
+minutes; it took 385 s). Tesseract is a baseline here; the main engine is PaddleOCR-VL-1.8 (decision 0009).

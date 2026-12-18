@@ -79,10 +79,12 @@ was seen, and what was decided. Measured runs of the full pipeline also write a 
   - The Windows page file grew from 16.1 GB to 29.6 GB over the day's memory peaks (its peak use 22.5 GB);
     a system-managed page file returns to its starting size after a restart.
 - **Times are not clean timings:** runs overlapped on the CPU (OCR on the GPU, Tesseract on the CPU).
-  In line mode ar_031_scan alone took over 20 minutes. Two runs had the machine to themselves:
+  In line mode fr_028_scan alone took 808 s. Two runs had the machine to themselves:
   PaddleOCR-VL-1.8 (10:28 to 10:46 UTC), median 15.6 s per French page and 5.7 s per Arabic page; the
   routed run (10:11 to 10:28 UTC), PaddleOCR on the GPU 2.3 s per French page, and VL-1.8 18.0 s per Arabic
   page while PaddleOCR's models shared the card. CPU timings are in E11.
+- **Correction, 2026-12-18.** The line above first said ar_031_scan took over 20 minutes. The run file
+  says 385 s, and its 96 page times add up to the 62 minutes of the run, so no time is missing.
 - **Gemini usage:** 96 requests, 141,440 input and 10,104 output tokens, no failed request, no answer cut
   off.
 
